@@ -38,7 +38,10 @@ export const SearchableSelectField = ({
   const [search, setSearch] = useState("");
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const { t } = useTranslation();
+  const labelId = `${id}-label`;
+  const optionsId = `${id}-options`;
 
   const filteredOptions = search.trim()
     ? options.filter((option) =>
@@ -47,6 +50,24 @@ export const SearchableSelectField = ({
     : options;
 
   const selectedOption = options.find((o) => o.value === value);
+
+  const closeOptions = () => {
+    setOpen(false);
+    setSearch("");
+    setFocusedIndex(null);
+    triggerRef.current?.focus();
+  };
+
+  const selectOption = (option: SelectOption) => {
+    onChange?.(option.value);
+    closeOptions();
+  };
+
+  useEffect(() => {
+    if (open && focusedIndex !== null) {
+      document.getElementById(`${optionsId}-${focusedIndex}`)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [open, focusedIndex, optionsId]);
 
   useEffect(() => {
     if (!open) return;
@@ -67,6 +88,7 @@ export const SearchableSelectField = ({
         <label
           className="block text-xs font-bold text-hyperion-slate-grey/60 uppercase tracking-widest"
           htmlFor={id}
+          id={labelId}
         >
           {label}
         </label>
@@ -83,11 +105,23 @@ export const SearchableSelectField = ({
         <button
           type="button"
           id={id}
+          ref={triggerRef}
           aria-haspopup="listbox"
           aria-expanded={open}
-          aria-labelledby={id}
+          aria-labelledby={labelId}
+          aria-controls={optionsId}
           className={`peer w-full pl-12 ${isCancellable ? "pr-24" : rightIcon ? "pr-12" : "pr-12"} py-4 bg-white border-2 border-hyperion-fog-grey rounded-2xl text-hyperion-slate-grey text-left focus:border-hyperion-deep-sea focus:bg-gradient-to-br focus:from-white focus:to-hyperion-cool-aqua/5 focus:ring-0 focus:shadow-[0_8px_24px_rgba(26,95,84,0.12),inset_0_1px_0_rgba(255,255,255,0.8)] focus:scale-[1.01] transition-all duration-300 outline-none appearance-none flex items-center`}
           onClick={() => setOpen((v) => !v)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              setOpen(true);
+              setFocusedIndex(event.key === "ArrowDown" ? 0 : filteredOptions.length - 1);
+            } else if (event.key === "Escape" && open) {
+              event.preventDefault();
+              closeOptions();
+            }
+          }}
         >
           <span className={selectedOption ? "" : "text-hyperion-slate-grey/40"}>
             {selectedOption
@@ -129,31 +163,48 @@ export const SearchableSelectField = ({
                 className="w-full px-2 py-1 rounded bg-hyperion-fog-grey/30 text-xs text-hyperion-slate-grey focus:outline-none focus:ring-2 focus:ring-hyperion-deep-sea/30"
                 autoFocus
                 aria-label="Search options"
+                role="combobox"
+                aria-expanded="true"
+                aria-controls={optionsId}
+                aria-activedescendant={focusedIndex !== null && filteredOptions[focusedIndex] ? `${optionsId}-${focusedIndex}` : undefined}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                    event.preventDefault();
+                    setFocusedIndex((previous) => event.key === "ArrowDown"
+                      ? Math.min((previous ?? -1) + 1, filteredOptions.length - 1)
+                      : Math.max((previous ?? filteredOptions.length) - 1, 0));
+                  } else if (event.key === "Enter") {
+                    event.preventDefault();
+                    const option = filteredOptions[focusedIndex ?? 0];
+                    if (option) selectOption(option);
+                  } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    closeOptions();
+                  }
+                }}
               />
             </div>
             <ul
               tabIndex={-1}
               role="listbox"
-              aria-labelledby={id}
+              id={optionsId}
+              aria-labelledby={labelId}
               className="max-h-[7.5rem] overflow-y-auto"
             >
               {filteredOptions.length === 0 ? (
                 <li className="px-4 py-2 text-hyperion-slate-grey/40 select-none">
-                  No options found
                   {t("searchableSelect.noOptions", "No options found")}
                 </li>
               ) : (
                 filteredOptions.map((option, idx) => (
                   <li
                     key={option.value}
+                    id={`${optionsId}-${idx}`}
                     role="option"
                     aria-selected={option.value === value}
                     className={`px-4 py-2 cursor-pointer transition-colors duration-150 ${option.value === value ? "bg-hyperion-cool-aqua/10 text-hyperion-deep-sea font-semibold" : "hover:bg-hyperion-cool-aqua/10"} ${focusedIndex === idx ? "bg-hyperion-cool-aqua/20" : ""}`}
                     onClick={() => {
-                      onChange?.(option.value);
-                      setOpen(false);
-                      setSearch("");
-                      setFocusedIndex(null);
+                      selectOption(option);
                     }}
                     onMouseEnter={() => setFocusedIndex(idx)}
                   >

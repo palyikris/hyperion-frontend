@@ -2,6 +2,7 @@ import { render, } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import MapSearch from "./MapSearch";
 import { useMap } from "react-leaflet";
+import type { Map } from "leaflet";
 
 vi.mock("react-leaflet", () => ({
   useMap: vi.fn(),
@@ -26,7 +27,7 @@ describe("MapSearch with Filters", () => {
   };
 
   beforeEach(() => {
-    (useMap as any).mockReturnValue(mockMap);
+    vi.mocked(useMap).mockReturnValue(mockMap as unknown as Map);
   });
 
   it("verifies search control initializes with correct labels", () => {
@@ -40,7 +41,7 @@ describe("MapSearch with Filters", () => {
       { id: "2", lat: 10, lng: 10, status: "READY", has_trash: false },
     ];
 
-    const filterFn = (items: any[], query: string) =>
+    const filterFn = (items: typeof mockItems, query: string) =>
       items.filter((item) => item.id.includes(query));
 
     const result = filterFn(mockItems, "1");

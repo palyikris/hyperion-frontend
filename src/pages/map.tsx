@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { MapContainer, TileLayer, Marker } from "react-leaflet";
 
 import LoadingScreen from "../components/shared/LoadingScreen";
+import { Button } from "../components/shared/Button";
 import MapFilters from "../components/features/map/MapFilters";
 import { MarkerSidebar } from "../components/features/map";
 import MapSearch from "../components/features/map/MapSearch";
@@ -34,6 +35,8 @@ export const MapPage: React.FC = () => {
     viewMode,
     data,
     isLoading,
+    isError,
+    refetch,
     gridCells,
     maxGridCount,
     heatmapPoints,
@@ -59,6 +62,12 @@ export const MapPage: React.FC = () => {
   const cartoApiKey = import.meta.env.CARTO_API_KEY;
 
   if (isLoading && !data) return <LoadingScreen />;
+  if (isError && !data) return (
+    <div role="alert" className="min-h-screen bg-hyperion-cream px-6 pt-24 text-center text-hyperion-deep-sea">
+      <p>{t("map.loadError", "Map data could not be loaded. Please try again.")}</p>
+      <Button text={t("common.retry", "Try again")} onClick={() => void refetch()} fullWidth={false} className="mt-4" />
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 w-full h-full overflow-hidden">
@@ -110,7 +119,7 @@ export const MapPage: React.FC = () => {
         center={initialCenter}
         zoom={initialZoom}
         zoomControl={false}
-        className="absolute inset-0 h-full w-full"
+        className="absolute inset-0 z-0 h-full w-full"
         ref={mapRef}
       >
         <MapViewportEvents onViewportChange={handleViewportChange} />

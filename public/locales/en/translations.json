@@ -6,6 +6,7 @@
     "clear": "Clear selection"
   },
   "map": {
+    "loadError": "Map data could not be loaded. Please try again.",
     "show_filters": "Show filters",
     "go_to_my_location": "Go to my location",
     "search_label": "Search address or city...",
@@ -100,6 +101,8 @@
     }
   },
   "nav": {
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
     "brand": "HYPERION",
     "logout": "Logout",
     "userProfileAlt": "User profile",
@@ -134,6 +137,7 @@
     }
   },
   "auth": {
+    "sessionError": "Your session could not be checked. Please try again.",
     "toast": {
       "signupSuccessTitle": "Account created successfully!",
       "signupSuccessMessage": "Please log in to continue.",
@@ -152,6 +156,7 @@
       "invalidEmail": "Invalid email address",
       "emailRequired": "Email is required",
       "passwordMinLength": "Password must be at least 8 characters",
+      "passwordMaxLength": "Password must be at most 72 UTF-8 bytes (accented characters may use more than one byte).",
       "fullNameRequired": "Full name is required"
     }
   },
@@ -170,6 +175,8 @@
       "fullNameLabel": "Full name",
       "fullNamePlaceholder": "Full name",
       "languageLabel": "Application language",
+      "imageEffectsLabel": "Image preview effects",
+      "imageEffectsDescription": "Drone overlays and animations in full-screen previews. Saved on this browser.",
       "languageOptionEnglish": "English",
       "languageOptionHungarian": "Hungarian",
       "submit": "Save changes"
@@ -426,11 +433,14 @@
     }
   },
   "common": {
+    "close": "Close",
+    "retry": "Try again",
     "remove": "Remove",
     "delete": "Delete",
     "cancel": "Cancel"
   },
   "vault": {
+    "loadError": "Your vault could not be loaded. Please try again.",
     "toast": {
       "deleteSuccessTitle": "Vault item deleted",
       "deleteSuccessMessage": "The item has been removed from the vault.",
@@ -459,7 +469,10 @@
       "pageSizeLabel": "Items Per Page",
       "apply": "Apply filters",
       "toggleSort": "Toggle sort direction",
-      "reset": "Reset filters"
+      "reset": "Reset filters",
+      "toggleDirection": "Reverse sort direction",
+      "ascending": "Ascending",
+      "descending": "Descending"
     },
     "validation": {
       "searchTooLong": "Search must be 120 characters or fewer",
@@ -503,6 +516,7 @@
       "invalidSize": "{{fileName}} is empty or exceeds the upload size limit."
     },
     "imageModal": {
+      "loadingImage": "Loading image…",
       "range": "RNG: 402m",
       "heading": "HDG: 184°",
       "pitch": "Pitch",
@@ -558,7 +572,10 @@
       },
       "gpsLabel": "GPS:",
       "metadataLabel": "Metadata:",
-      "deleting": "Deleting..."
+      "deleting": "Deleting...",
+      "delete": "Delete item",
+      "open_lab": "Open image lab",
+      "zoom": "Zoom image"
     },
     "deleteSingleTitle": "Delete Media Item?",
     "deleteSingleDescription": "Are you sure you want to delete this media item? This action cannot be undone.",
@@ -584,6 +601,7 @@
   },
   "lab": {
     "page": {
+      "loadError": "This media could not be loaded. It may have been deleted.",
       "title": "Image lab",
       "subtitle": "View and edit media details",
       "location": "Location",
@@ -592,6 +610,8 @@
     },
     "form": {
       "latitudeLabel": "Latitude",
+      "use_my_location": "Use my location",
+      "locating": "Locating…",
       "latitudePlaceholder": "Enter latitude...",
       "longitudeLabel": "Longitude",
       "longitudePlaceholder": "Enter longitude...",
@@ -600,7 +620,13 @@
       "save": "Save metadata",
       "reset": "Reset",
       "add_detection": "Add Detection",
-      "delete_selected": "Delete"
+      "delete_selected": "Delete",
+      "detection_actions": "Detection actions",
+      "more_actions": "More actions",
+      "save_detections": "Save detections",
+      "saving": "Saving…",
+      "cancel_draw": "Cancel drawing",
+      "mark_all_clean": "Mark all clean"
     },
     "detections": {
       "confidence": {

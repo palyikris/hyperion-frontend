@@ -38,7 +38,7 @@ i18n
     ns: ["translations"],
     defaultNS: "translations",
     fallbackLng: "en",
-    debug: true, // Set to false in production
+    debug: import.meta.env.DEV,
 
     interpolation: {
       escapeValue: false, // not needed for react as it escapes by default

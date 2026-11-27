@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { mainNavLinks } from "./navLinks";
 import { toastService } from "../../services/toastService";
 
@@ -21,32 +21,6 @@ const NavMenuLinks: React.FC<NavMenuLinksProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [visibleLinksCount, setVisibleLinksCount] = useState(() => {
-    if (typeof window === "undefined") return 4;
-    const width = window.innerWidth;
-    if (width >= 1850) return mainNavLinks.length;
-    if (width >= 1000) return 5;
-    return 4;
-  });
-
-  useEffect(() => {
-    const handleResize = () => {
-      const width = window.innerWidth;
-
-      if (width >= 1850) {
-        setVisibleLinksCount(mainNavLinks.length);
-      } else if (width >= 1300) {
-        setVisibleLinksCount(5);
-      } else {
-        setVisibleLinksCount(4);
-      }
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
   const navLinksWithActive = mainNavLinks.map((link) => ({
     ...link,
     isActive: pathData.startsWith(link.href),
@@ -54,17 +28,18 @@ const NavMenuLinks: React.FC<NavMenuLinksProps> = ({
 
   return (
     <nav
-      className="flex flex-col gap-4 w-full px-4"
+      className="flex min-h-0 shrink flex-col gap-2 w-full px-4 overflow-x-hidden overflow-y-auto"
       onMouseLeave={() => onHover(null)}
     >
-      {navLinksWithActive.slice(0, visibleLinksCount).map((link) => (
-        <a
+      {navLinksWithActive.map((link) => (
+        <Link
           key={link.labelKey}
-          href={link.href}
+          to={link.href}
+          aria-label={t(link.labelKey)}
+          aria-current={link.isActive ? "page" : undefined}
           onClick={(event) => {
-            event.preventDefault();
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             onClose();
-            navigate(link.href !== "/lab" ? link.href : "/vault");
 
             if (link.labelKey === "nav.main.lab") {
               setTimeout(() => {
@@ -77,7 +52,7 @@ const NavMenuLinks: React.FC<NavMenuLinksProps> = ({
             }
           }}
           onMouseEnter={() => onHover(link.labelKey)}
-          className={`relative flex items-center gap-4 p-3 rounded-xl transition-all w-full group/item
+          className={`relative flex shrink-0 items-center gap-4 p-3 rounded-xl transition-all w-full group/item
           ${
             link.isActive
               ? "bg-hyperion-forest text-hyperion-sage-mint"
@@ -99,15 +74,15 @@ const NavMenuLinks: React.FC<NavMenuLinksProps> = ({
 
           <link.icon className="min-w-[24px] w-6 h-6 shrink-0" />
           <span
-            className={`transition-opacity duration-300 font-medium whitespace-nowrap ${
+            className={`min-w-0 truncate transition-opacity duration-300 font-medium whitespace-nowrap ${
               isOpen
                 ? "opacity-100"
-                : "opacity-0 group-hover/sidebar:opacity-100"
+                : "opacity-0 group-hover/sidebar:opacity-100 group-focus-within/sidebar:opacity-100"
             }`}
           >
             {t(link.labelKey)}
           </span>
-        </a>
+        </Link>
       ))}
     </nav>
   );

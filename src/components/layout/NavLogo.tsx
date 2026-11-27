@@ -13,7 +13,7 @@ const NavLogo: React.FC<NavLogoProps> = ({ isOpen }) => {
       <img src="/logo.png" alt="" width={40} />
       <span
         className={`text-hyperion-cream font-bold text-xl transition-opacity duration-300 whitespace-nowrap tracking-tight ${
-          isOpen ? "opacity-100" : "opacity-0 group-hover/sidebar:opacity-100"
+          isOpen ? "opacity-100" : "opacity-0 group-hover/sidebar:opacity-100 group-focus-within/sidebar:opacity-100"
         }`}
       >
         {t("nav.brand")}

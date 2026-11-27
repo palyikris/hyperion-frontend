@@ -14,7 +14,7 @@ const SettingsPage = () => {
       <PageAtmosphere variant="settings" />
 
       <ScrollReveal className="relative w-full max-w-7xl bg-white/90 backdrop-blur-sm rounded-[40px] shadow-[rgba(26,95,84,0.16)_0px_24px_90px] overflow-hidden border border-hyperion-muted-gold/60">
-        <div className="p-12 flex flex-col md:flex-row gap-16">
+        <div className="p-6 sm:p-12 flex flex-col md:flex-row gap-8 md:gap-16 min-w-0">
           <div className="flex flex-col items-center text-center space-y-6 md:w-1/3">
             <div className="relative">
               <div className="w-40 h-40 rounded-full bg-hyperion-soft-sky flex items-center justify-center border-4 border-white shadow-inner">
@@ -29,7 +29,7 @@ const SettingsPage = () => {
               <h2 className="text-2xl font-bold text-hyperion-deep-sea">
                 {t("settings.page.currentOperator")}
               </h2>
-              <p className="text-hyperion-slate-grey font-mono text-sm">
+              <p className="text-hyperion-slate-grey font-mono text-sm break-all">
                 {user?.email?.toString() || ""}
               </p>
             </div>

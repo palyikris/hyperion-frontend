@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toastService } from "../../services/toastService";
 import { vaultService } from "../../services/vaultService";
+import { invalidateMediaQueries } from "../../utils/invalidateMediaQueries";
 
 export const useDeleteAllVault = () => {
   const { t } = useTranslation();
@@ -10,7 +11,7 @@ export const useDeleteAllVault = () => {
   return useMutation({
     mutationFn: () => vaultService.deleteAllMedia(),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["vault"] });
+      void invalidateMediaQueries(queryClient);
       toastService.success(
         t("vault.toast.deleteAllSuccessTitle"),
         t("vault.toast.deleteAllSuccessMessage"),

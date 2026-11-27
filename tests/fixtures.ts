@@ -100,6 +100,9 @@ export const test = base.extend<{
         }
         case "POST /api/upload/video/init": {
           const form = await readForm(request);
+          if (!["video/mp4", "video/webm", "video/ogg"].includes(String(form.get("content_type")))) {
+            return route.fulfill({ status: 422, json: { detail: "Video content_type is required" } });
+          }
           videoFilename = String(form.get("filename"));
           uploadedChunks = 0;
           return route.fulfill({ json: { media_id: "video-1" } });

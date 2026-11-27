@@ -12,13 +12,15 @@ import {
 } from "../../../schemas/settings/settings";
 import { useMeAuth } from "../../../hooks/auth/useMeAuth";
 import { useUpdateMe } from "../../../hooks/auth/useUpdateMe";
+import { useImagePreviewEffects } from "../../../hooks/useImagePreviewEffects";
 
 export const SettingsForm = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const imageEffects = useImagePreviewEffects();
 
   const settingsSchema = useMemo(
     () => createSettingsSchema(t),
-    [t, i18n.resolvedLanguage],
+    [t],
   );
 
   const { data: user } = useMeAuth();
@@ -54,7 +56,7 @@ export const SettingsForm = () => {
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="flex-1 space-y-8"
+      className="min-w-0 flex-1 space-y-8"
       aria-busy={isSubmitting}
     >
       <InputField
@@ -79,6 +81,28 @@ export const SettingsForm = () => {
         selectProps={register("language")}
         error={errors.language?.message}
       />
+
+      <div className="flex items-center justify-between gap-4 rounded-2xl border border-hyperion-fog-grey p-4">
+        <div className="min-w-0">
+          <p id="image-effects-label" className="text-sm font-semibold text-hyperion-deep-sea">
+            {t("settings.form.imageEffectsLabel", "Image preview effects")}
+          </p>
+          <p id="image-effects-description" className="mt-1 text-xs text-hyperion-slate-grey">
+            {t("settings.form.imageEffectsDescription", "Drone overlays and animations in full-screen previews. Saved on this browser.")}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={imageEffects.enabled}
+          aria-labelledby="image-effects-label"
+          aria-describedby="image-effects-description"
+          onClick={() => imageEffects.setEnabled(!imageEffects.enabled)}
+          className={`relative h-7 w-12 shrink-0 rounded-full p-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hyperion-deep-sea ${imageEffects.enabled ? "bg-hyperion-deep-sea" : "bg-hyperion-slate-grey/40"}`}
+        >
+          <span aria-hidden="true" className={`block h-5 w-5 rounded-full bg-white transition-transform ${imageEffects.enabled ? "translate-x-5" : "translate-x-0"}`} />
+        </button>
+      </div>
 
       <div className="pt-4 space-y-4">
         <Button

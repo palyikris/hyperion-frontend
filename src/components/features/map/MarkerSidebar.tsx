@@ -41,7 +41,7 @@ const MarkerSidebar: React.FC<MarkerSidebarProps> = ({
   const handleConfirmDelete = () => {
     if (!item.id || deleteMutation.isPending) return;
 
-    deleteMutation.mutate(item.id, {
+    deleteMutation.mutate(item.media_id ? { id: item.id, mediaId: item.media_id } : item.id, {
       onSuccess: () => {
         onClose();
       },
@@ -66,6 +66,7 @@ const MarkerSidebar: React.FC<MarkerSidebarProps> = ({
         confirmText={t("upload.deleteConfirm", "Delete")}
         cancelText={t("upload.cancel", "Cancel")}
         isDangerous
+        isPending={deleteMutation.isPending}
       />
       {/* Sidebar */}
       <motion.aside

@@ -1,6 +1,9 @@
 import React, { type ReactNode } from "react";
 import { X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { createPortal } from "react-dom";
+import { useDialogFocus } from "../../hooks/useDialogFocus";
+import { useTranslation } from "react-i18next";
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -12,6 +15,7 @@ interface ConfirmModalProps {
   confirmText?: string;
   cancelText?: string;
   isDangerous?: boolean;
+  isPending?: boolean;
 }
 
 const ConfirmModal = ({
@@ -24,14 +28,13 @@ const ConfirmModal = ({
   confirmText = "Confirm",
   cancelText = "Cancel",
   isDangerous = false,
+  isPending = false,
 }: ConfirmModalProps) => {
-  const [loading, setLoading] = React.useState(false);
-
-  React.useEffect(() => {
-    if (isOpen) {
-      setLoading(false);
-    }
-  }, [isOpen]);
+  const { t } = useTranslation();
+  const panel = React.useRef<HTMLDivElement>(null);
+  const titleId = React.useId();
+  const descriptionId = React.useId();
+  useDialogFocus(isOpen, panel, onClose);
 
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
@@ -39,11 +42,11 @@ const ConfirmModal = ({
     }
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed inset-0 bg-black/40 flex items-center justify-center z-1000"
+          className="fixed inset-0 bg-black/40 flex items-center justify-center z-[200000] overflow-y-auto overscroll-contain p-4"
           onClick={handleBackdropClick}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -51,7 +54,13 @@ const ConfirmModal = ({
           transition={{ duration: 0.2 }}
         >
           <motion.div
-            className="relative bg-white rounded-3xl shadow-2xl max-w-md w-full mx-4 p-8 overflow-hidden"
+            ref={panel}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            aria-describedby={descriptionId}
+            tabIndex={-1}
+            className="relative bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 max-h-full overflow-y-auto"
             style={{
               borderRadius: "36px 64px 40px 72px / 52px 34px 60px 44px",
             }}
@@ -75,7 +84,7 @@ const ConfirmModal = ({
               type="button"
               onClick={onClose}
               className="absolute top-4 right-4 p-2 hover:bg-hyperion-fog-grey/20 rounded-full transition-colors"
-              aria-label="Close modal"
+              aria-label={t("common.close", "Close")}
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.95 }}
             >
@@ -127,10 +136,10 @@ const ConfirmModal = ({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.25, duration: 0.3 }}
               >
-                <h2 className="text-2xl font-bold text-hyperion-deep-sea text-center">
+                <h2 id={titleId} className="text-2xl font-bold text-hyperion-deep-sea text-center">
                   {title}
                 </h2>
-                <p className="text-hyperion-slate-grey text-center leading-relaxed">
+                <p id={descriptionId} className="text-hyperion-slate-grey text-center leading-relaxed">
                   {description}
                 </p>
               </motion.div>
@@ -145,16 +154,15 @@ const ConfirmModal = ({
                 <button
                   type="button"
                   onClick={onClose}
+                  data-autofocus
                   className="flex-1 px-4 py-3 rounded-xl border-2 border-hyperion-fog-grey text-hyperion-deep-sea font-semibold hover:bg-hyperion-fog-grey/30 transition-colors"
                 >
                   {cancelText}
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setLoading(true);
-                    onConfirm();
-                  }}
+                  onClick={onConfirm}
+                  disabled={isPending}
                   className={`flex-1 px-4 py-3 rounded-xl font-semibold text-white transition-colors ${
                     isDangerous
                       ? "bg-hyperion-burnt-orange hover:bg-hyperion-burnt-orange/90"
@@ -162,14 +170,15 @@ const ConfirmModal = ({
                   }`}
                   id="confirm-button"
                 >
-                  {loading ? confirmText + "..." : confirmText}
+                  {isPending ? confirmText + "…" : confirmText}
                 </button>
               </motion.div>
             </motion.div>
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };
 

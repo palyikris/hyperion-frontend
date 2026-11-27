@@ -20,9 +20,7 @@ export const useAuth = () => {
         t("auth.toast.signupSuccessTitle"),
         t("auth.toast.signupSuccessMessage"),
       );
-      setTimeout(() => {
-        navigate("/login");
-      }, 2000);
+      navigate("/login", { replace: true });
     },
     onError: (err) => {
       toastService.error(
@@ -38,16 +36,16 @@ export const useAuth = () => {
     mutationFn: authService.login,
     onSuccess: (data) => {
       if (data && data.user) {
-        console.log("Login successful, user data:", data.user);
+        queryClient.clear();
+        queryClient.setQueryData(["authUser"], data.user);
         dispatch(setUser(data.user));
+        localStorage.setItem("user", JSON.stringify(data.user));
       }
       toastService.success(
         t("auth.toast.loginSuccessTitle"),
         t("auth.toast.loginSuccessMessage"),
       );
-      setTimeout(() => {
-        navigate("/dashboard");
-      }, 1500);
+      navigate("/dashboard", { replace: true });
     },
     onError: (err) => {
       console.error("Invalid email or password", err);
@@ -66,10 +64,9 @@ export const useAuth = () => {
         t("auth.toast.logoutSuccessMessage"),
       );
       dispatch(clearUser());
-      queryClient.removeQueries({ queryKey: ["authUser"] });
-      setTimeout(() => {
-        navigate("/login");
-      }, 1500);
+      localStorage.removeItem("user");
+      queryClient.clear();
+      navigate("/login", { replace: true });
     },
     onError: (err) => {
       console.error("Logout failed", err);
@@ -84,6 +81,7 @@ export const useAuth = () => {
     signup: signupMutation.mutate,
     login: loginMutation.mutate,
     logout: logoutMutation.mutate,
+    isLoggingOut: logoutMutation.isPending,
     isLoading: signupMutation.isPending || loginMutation.isPending,
     error: signupMutation.error || loginMutation.error,
   };

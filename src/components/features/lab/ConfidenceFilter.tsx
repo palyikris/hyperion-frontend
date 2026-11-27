@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Slider } from "../../shared/Slider";
 
 type ConfidenceFilterProps = {
   confidenceThreshold: number;
@@ -28,15 +29,12 @@ const ConfidenceFilter = ({
           {confidenceThreshold}%
         </span>
       </div>
-      <input
+      <Slider
         id="confidence-slider"
-        type="range"
-        min="0"
-        max="100"
-        step="5"
+        step={5}
         value={confidenceThreshold}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-2 w-full accent-hyperion-deep-sea"
+        aria-valuetext={`${confidenceThreshold}%`}
+        onValueChange={onChange}
       />
       <div className="mt-1 flex justify-between text-xs text-hyperion-slate-grey/60">
         <span>0%</span>

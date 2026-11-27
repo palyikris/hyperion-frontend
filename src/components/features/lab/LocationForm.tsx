@@ -58,10 +58,11 @@ const LocationForm = ({
           icon={MapPinned}
           inputProps={{
             step: "any",
+            disabled: isSubmitting || isUpdatePending,
             ...register("lat", { setValueAs: toOptionalNumber }),
           }}
           error={errors.lat?.message}
-          className="col-span-4"
+          className="col-span-12 sm:col-span-4"
         />
         <InputField
           label={t("lab.form.longitudeLabel", "Longitude")}
@@ -71,10 +72,11 @@ const LocationForm = ({
           icon={MapPinned}
           inputProps={{
             step: "any",
+            disabled: isSubmitting || isUpdatePending,
             ...register("lng", { setValueAs: toOptionalNumber }),
           }}
           error={errors.lng?.message}
-          className="col-span-4"
+          className="col-span-12 sm:col-span-4"
         />
         <InputField
           label={t("lab.form.altitudeLabel", "Altitude")}
@@ -84,10 +86,11 @@ const LocationForm = ({
           icon={Ruler}
           inputProps={{
             step: "any",
+            disabled: isSubmitting || isUpdatePending,
             ...register("altitude", { setValueAs: toOptionalNumber }),
           }}
           error={errors.altitude?.message}
-          className="col-span-4"
+          className="col-span-12 sm:col-span-4"
         />
       </div>
 
@@ -98,7 +101,8 @@ const LocationForm = ({
             t("lab.form.save", "Save metadata") + (isUpdatePending ? "..." : "")
           }
           icon={<Save className="h-4 w-4 text-white" />}
-          className="px-6"
+          className="px-6 sm:w-auto"
+          size="sm"
           disabled={!id || !isDirty || isSubmitting || isUpdatePending}
           id="save-minimap-location-btn"
         />
@@ -108,7 +112,8 @@ const LocationForm = ({
           text={t("lab.form.reset", "Reset")}
           icon={<RotateCcw className="h-4 w-4 text-white" />}
           onClick={onReset}
-          className="px-6"
+          className="px-6 sm:w-auto"
+          size="sm"
           disabled={isSubmitting || isUpdatePending}
           id="reset-minimap-location-btn"
         />

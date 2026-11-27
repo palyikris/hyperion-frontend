@@ -1,8 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router-dom";
-import { authService } from "../../services/authService";
-import { toastService } from "../../services/toastService";
+import { useLocation } from "react-router-dom";
+import { useAuth } from "../../hooks/auth/useAuth";
 import NavLogo from "./NavLogo";
 import NavMenuLinks from "./NavMenuLinks";
 import NavLogoutButton from "./NavLogoutButton";
@@ -10,32 +9,12 @@ import NavProfile from "./NavProfile";
 
 const SideNav = () => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const { logout, isLoggingOut } = useAuth();
   const clipPathId = React.useId();
   const pathData = useLocation().pathname;
   const [isOpen, setIsOpen] = React.useState(false);
 
   const [hoveredLink, setHoveredLink] = React.useState<string | null>(null);
-
-  const handleLogout = async () => {
-    try {
-      await authService.logout();
-      toastService.success(
-        t("auth.toast.logoutSuccessTitle"),
-        t("auth.toast.logoutSuccessMessage"),
-      );
-      localStorage.removeItem("user");
-      setTimeout(() => {
-        navigate("/login");
-      }, 1500);
-    } catch (err) {
-      console.error("Logout failed", err);
-      toastService.error(
-        t("auth.toast.logoutErrorTitle"),
-        t("auth.toast.logoutErrorMessage"),
-      );
-    }
-  };
 
   const handleToggle = () => {
     setIsOpen((prev) => !prev);
@@ -57,6 +36,8 @@ const SideNav = () => {
         type="button"
         onClick={handleToggle}
         aria-label={t("nav.openMenu")}
+        aria-expanded={isOpen}
+        aria-controls="main-sidebar"
         className="sidenav-mobile-toggle md:hidden fixed left-4 top-4 z-60 flex h-11 w-11 items-center justify-center rounded-full bg-hyperion-deep-sea text-hyperion-cream shadow-xl"
       >
         <span className="sr-only">{t("nav.openMenu")}</span>
@@ -77,9 +58,10 @@ const SideNav = () => {
       )}
 
       <aside
+        id="main-sidebar"
         className={`group/sidebar fixed left-0 top-0 h-full bg-hyperion-deep-sea wavy-edge z-100000 flex flex-col items-start py-8 shadow-2xl transition-all duration-300 ease-in-out overflow-hidden
-          w-64 md:absolute md:w-20 md:hover:w-64
-          ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
+          w-64 md:absolute md:w-20 md:hover:w-64 md:focus-within:w-64
+          ${isOpen ? "visible translate-x-0" : "invisible md:visible -translate-x-full md:translate-x-0"}`}
         style={wavyStyle}
       >
         <svg className="absolute h-0 w-0" aria-hidden="true" focusable="false">
@@ -104,7 +86,7 @@ const SideNav = () => {
 
         {/* Bottom Actions */}
         <div className="mt-auto flex flex-col gap-4 w-full px-4">
-          <NavLogoutButton isOpen={isOpen} onLogout={handleLogout} />
+          <NavLogoutButton isOpen={isOpen} onLogout={() => logout()} disabled={isLoggingOut} />
 
           {/* Profile Section */}
           <NavProfile isOpen={isOpen} onClose={handleClose} />

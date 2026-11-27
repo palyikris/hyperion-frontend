@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Button } from "../components/shared/Button";
 import { Trash2 } from "lucide-react";
 import Gallery from "../components/features/upload/Gallery";
 import ImageModal from "../components/shared/ImageModal";
@@ -61,6 +62,8 @@ const VaultPage = () => {
       total_pages: 0,
     },
     isLoading,
+    isError,
+    refetch,
   } = useVault({
     search: search || undefined,
     status: (statusFilter as CardStatus) || undefined,
@@ -72,6 +75,14 @@ const VaultPage = () => {
 
   const deleteAllMutation = useDeleteAllVault();
   const { t } = useTranslation();
+  const hasItems = data.image_items.length > 0 || data.video_items.length > 0;
+
+  useEffect(() => {
+    if (!isLoading && !isError && page > Math.max(1, data.total_pages)) {
+      const frame = requestAnimationFrame(() => setPage(Math.max(1, data.total_pages)));
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [data.total_pages, isLoading, isError, page]);
 
   const handleDeleteAll = () => {
     setShowDeleteAllModal(true);
@@ -92,7 +103,7 @@ const VaultPage = () => {
   };
   const handleCloseModal = () => setZoomedImage(null);
 
-  if ((isLoading && !data.image_items.length) || deleteAllMutation.isPending) {
+  if ((isLoading && !hasItems) || deleteAllMutation.isPending) {
     return <LoadingScreen />;
   }
 
@@ -103,7 +114,7 @@ const VaultPage = () => {
         <header className="flex flex-col items-start gap-4">
           <div className="w-full flex justify-between items-start">
             <VaultHeader />
-            {data.image_items.length > 0 && (
+            {data.total > 0 && (
               <button
                 onClick={handleDeleteAll}
                 disabled={deleteAllMutation.isPending || isLoading}
@@ -140,7 +151,12 @@ const VaultPage = () => {
           className="py-6"
         />
 
-        {data.image_items.length > 0 ? (
+        {isError ? (
+          <div role="alert" className="py-8 text-center text-hyperion-deep-sea">
+            <p>{t("vault.loadError", "Your vault could not be loaded. Please try again.")}</p>
+            <Button text={t("common.retry", "Try again")} onClick={() => void refetch()} fullWidth={false} className="mt-4" />
+          </div>
+        ) : hasItems ? (
           <Gallery
             items={data.image_items}
             video_items={data.video_items}
@@ -156,7 +172,7 @@ const VaultPage = () => {
           onClose={handleCloseModal}
         />
 
-        {data.image_items.length > 0 && (
+        {data.total_pages > 1 && (
           <VaultPagination
             currentPage={data.page}
             totalPages={data.total_pages}

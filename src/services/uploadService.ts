@@ -82,12 +82,14 @@ export const uploadService = {
     onProgress?: (progress: number) => void,
     signal?: AbortSignal,
   ) => {
+    if (signal?.aborted) throw new axios.CanceledError("Upload cancelled by user");
     const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
     let mediaId: string | null = null;
     const CONCURRENCY = 4;
     const MAX_RETRIES = 2;
     let completedChunks = 0;
     let hasError = false;
+    let completing = false;
 
     const uploadChunk = async (i: number, retries = 0): Promise<void> => {
       if (signal?.aborted) throw new axios.Cancel("Upload cancelled by user");
@@ -110,7 +112,10 @@ export const uploadService = {
           onProgress(percentCompleted);
         }
       } catch (err) {
-        if (signal?.aborted) throw new axios.Cancel("Upload cancelled by user");
+        if (signal?.aborted || axios.isCancel(err)) {
+          hasError = true;
+          throw new axios.CanceledError("Upload cancelled by user");
+        }
         if (retries < MAX_RETRIES) {
           return uploadChunk(i, retries + 1);
         } else {
@@ -123,6 +128,7 @@ export const uploadService = {
     try {
       const initForm = new FormData();
       initForm.append("filename", file.name);
+      initForm.append("content_type", file.type);
       initForm.append("total_size", file.size.toString());
       initForm.append("total_chunks", totalChunks.toString());
 
@@ -153,12 +159,16 @@ export const uploadService = {
         { length: Math.min(CONCURRENCY, totalChunks) },
         () => runNext(),
       );
-      await Promise.all(runners);
+      // A failed runner must not leave other chunks writing after cleanup.
+      const results = await Promise.allSettled(runners);
+      const failure = results.find((result) => result.status === "rejected");
+      if (failure?.status === "rejected") throw failure.reason;
 
       if (hasError) throw new Error("One or more chunks failed to upload");
 
       const completeForm = new FormData();
       completeForm.append("total_chunks", totalChunks.toString());
+      completing = true;
 
       const completeResponse = await api.post(
         `/upload/video/complete/${mediaId}`,
@@ -173,9 +183,8 @@ export const uploadService = {
     } catch (error) {
       if (
         mediaId &&
-        (axios.isCancel(error) || (error as Error).name === "CanceledError")
+        (!completing || axios.isCancel(error) || (error as Error).name === "CanceledError")
       ) {
-        console.log(`Upload cancelled. Cleaning up media: ${mediaId}`);
         try {
           await api.delete(`/upload/video/cancel/${mediaId}`);
         } catch (cleanupError) {

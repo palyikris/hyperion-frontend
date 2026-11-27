@@ -1,3 +1,4 @@
+import { chartTooltipWrapperStyle, chartTooltipContentStyle } from "../../shared/chartStyles";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { EnvironmentalFootprint } from "../../../types/stats";
 import { motion } from "framer-motion";
@@ -64,6 +65,7 @@ const EnvironmentalTooltip = ({ active, payload }: ChartTooltipProps) => {
       initial={{ opacity: 0, y: 6, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.16, ease: "easeOut" }}
+      style={chartTooltipContentStyle}
       className="relative min-w-52 overflow-hidden rounded-xl border border-hyperion-deep-sea/25 bg-white/95 px-4 py-3 shadow-[0_10px_28px_rgba(26,95,84,0.18)] backdrop-blur-md"
     >
       <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-hyperion-slate-grey/80">
@@ -90,6 +92,8 @@ const EnvironmentalFootprintChart = ({
   const { t } = useTranslation();
   const tooltipTrigger = useTouchTooltipTrigger();
   const [isChartInView, setIsChartInView] = useState(false);
+  const [chartWidth, setChartWidth] = useState(300);
+  const compactChart = chartWidth < 400;
   const chartRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -103,15 +107,9 @@ const EnvironmentalFootprintChart = ({
       { threshold: 0.4 },
     );
 
-    if (chartRef.current) {
-      observer.observe(chartRef.current);
-    }
-
-    return () => {
-      if (chartRef.current) {
-        observer.unobserve(chartRef.current);
-      }
-    };
+    const chart = chartRef.current;
+    if (chart) observer.observe(chart);
+    return () => observer.disconnect();
   }, []);
 
   const averageImpact =
@@ -188,10 +186,10 @@ const EnvironmentalFootprintChart = ({
         x={xNumber + widthNumber + 10}
         y={yNumber + heightNumber / 2 + 4}
         fill="var(--color-hyperion-deep-sea)"
-        fontSize={12}
+        fontSize={compactChart ? 10 : 12}
         fontWeight={600}
       >
-        {row.displayValue}
+        {compactChart && index === 2 ? `${averageImpact.toFixed(2)} m²` : row.displayValue}
       </text>
     );
   };
@@ -200,7 +198,7 @@ const EnvironmentalFootprintChart = ({
     <div>
       <ScrollReveal
         revealOnScroll={false}
-        className="relative h-full overflow-hidden rounded-[36px] border border-white/40 bg-white/45 p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.25),rgba(26,95,84,0.12)_0px_20px_50px] backdrop-blur-xl sm:p-8"
+        className="relative h-full overflow-hidden rounded-[36px] border border-white/40 bg-white/45 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.25),rgba(26,95,84,0.12)_0px_20px_50px] backdrop-blur-xl sm:p-8"
         style={{ borderRadius: "36px 58px 40px 64px / 54px 40px 60px 46px" }}
       >
         <div
@@ -271,12 +269,12 @@ const EnvironmentalFootprintChart = ({
           viewport={{ once: true, amount: 0.4 }}
           transition={{ duration: 0.45, delay: 0.16 }}
         >
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" onResize={(width) => setChartWidth(width)}>
             <BarChart
               key={isChartInView ? "visible" : "hidden"}
               data={chartData}
               layout="vertical"
-              margin={{ top: 12, right: 112, left: 12, bottom: 8 }}
+              margin={{ top: 12, right: compactChart ? 64 : 112, left: compactChart ? 0 : 12, bottom: 8 }}
             >
               <CartesianGrid
                 strokeDasharray="3 4"
@@ -293,15 +291,17 @@ const EnvironmentalFootprintChart = ({
               <YAxis
                 type="category"
                 dataKey="label"
-                width={128}
+                width={compactChart ? 86 : 128}
                 tick={{
-                  fontSize: 12,
+                  fontSize: compactChart ? 10 : 12,
                   fill: "var(--color-hyperion-slate-grey)",
                 }}
                 axisLine={{ stroke: "var(--color-hyperion-fog-grey)" }}
                 tickLine={false}
               />
               <Tooltip
+                wrapperStyle={chartTooltipWrapperStyle}
+                isAnimationActive={false}
                 content={<EnvironmentalTooltip />}
                 cursor={{ fill: "var(--color-hyperion-soft-sky)" }}
                 trigger={tooltipTrigger}

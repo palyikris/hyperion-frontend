@@ -340,3 +340,95 @@ body[data-image-modal-open="true"] .sidenav-mobile-toggle {
 .amorphous-card:nth-child(5) {
   border-radius: 38% 62% 58% 42% / 71% 39% 61% 29%;
 }
+
+/* Shared controls: utilities can still customize their layout and spacing. */
+@layer components {
+  .hyperion-button {
+    display: inline-flex;
+    min-width: 0;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    padding: 1rem 1.5rem;
+    border-radius: 1.5rem 2rem 1.5rem 2rem;
+    font-weight: 700;
+    line-height: 1.5;
+    box-shadow: 0 3px 10px rgb(26 95 84 / 10%);
+    transition: background-color 180ms ease, box-shadow 180ms ease, border-radius 180ms ease;
+  }
+
+  .hyperion-button--sm { min-height: 2.75rem; padding: 0.625rem 1rem; font-size: 0.875rem; }
+  .hyperion-button--md { min-height: 3rem; padding: 0.75rem 1.25rem; }
+  .hyperion-button--lg { min-height: 3.5rem; }
+  .hyperion-button:enabled:hover { box-shadow: 0 4px 14px rgb(26 95 84 / 16%); }
+  .hyperion-button:focus-visible { outline: 2px solid var(--color-hyperion-deep-sea); outline-offset: 3px; }
+  .hyperion-button:disabled { cursor: not-allowed; opacity: 0.5; box-shadow: none; }
+  .hyperion-button__icon { display: inline-flex; flex: none; align-items: center; justify-content: center; }
+  .hyperion-button__icon > svg { display: block; flex: none; margin: 0; }
+  .hyperion-button__icon--animated { transition: transform 180ms ease; }
+  .hyperion-button:enabled:hover .hyperion-button__icon--animated { transform: translateX(2px); }
+  .hyperion-icon-button { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; padding: 0; gap: 0; border-radius: 50%; aspect-ratio: 1; }
+  .hyperion-icon-button.hyperion-button--md { width: 3rem; height: 3rem; }
+  .hyperion-icon-button.hyperion-button--lg { width: 3.5rem; height: 3.5rem; }
+
+  .hyperion-slider {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 2.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    color: var(--color-hyperion-deep-sea);
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  .hyperion-slider::-webkit-slider-runnable-track {
+    height: 0.375rem;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--color-hyperion-deep-sea) 0%, var(--color-hyperion-deep-sea) var(--slider-progress), var(--color-hyperion-soft-sky) var(--slider-progress), var(--color-hyperion-soft-sky) 100%);
+  }
+  .hyperion-slider::-webkit-slider-thumb {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: -0.4375rem;
+    border: 3px solid white;
+    border-radius: 50%;
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--color-hyperion-deep-sea);
+    box-shadow: 0 0 0 1px var(--color-hyperion-sage-mint), 0 2px 5px rgb(26 95 84 / 20%);
+    transition: box-shadow 180ms ease;
+  }
+  .hyperion-slider::-moz-range-track { height: 0.375rem; border-radius: 999px; background: var(--color-hyperion-soft-sky); }
+  .hyperion-slider::-moz-range-progress { height: 0.375rem; border-radius: 999px; background: var(--color-hyperion-deep-sea); }
+  .hyperion-slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 3px solid white;
+    border-radius: 50%;
+    background: var(--color-hyperion-deep-sea);
+    box-shadow: 0 0 0 1px var(--color-hyperion-sage-mint), 0 2px 5px rgb(26 95 84 / 20%);
+  }
+  .hyperion-slider:focus-visible { outline: 2px solid var(--color-hyperion-deep-sea); outline-offset: 2px; border-radius: 0.75rem; }
+  .hyperion-slider:enabled:hover::-webkit-slider-thumb { box-shadow: 0 0 0 5px rgb(143 202 202 / 35%); }
+  .hyperion-slider:enabled:hover::-moz-range-thumb { box-shadow: 0 0 0 5px rgb(143 202 202 / 35%); }
+  .hyperion-slider:disabled { cursor: not-allowed; opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hyperion-button, .hyperion-button__icon, .hyperion-slider::-webkit-slider-thumb { transition: none; }
+}
+
+
+/* Card actions remain discoverable on touch devices and while navigating by keyboard. */
+@media (hover: hover) and (pointer: fine) {
+  .gallery-card-action { opacity: 0; }
+  .group:hover .gallery-card-action,
+  .group:focus-within .gallery-card-action { opacity: 1; }
+}

@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import { useDialogFocus } from "../../hooks/useDialogFocus";
 import {
   motion,
   AnimatePresence,
@@ -7,8 +9,10 @@ import {
   useTransform,
 } from "framer-motion";
 import { useTranslation } from "react-i18next";
+import { X } from "lucide-react";
 import { getFullResUrl, getMediaAssetUrl } from "../../utils/imageUtils";
 import { DecryptText } from "./animation/DecryptText";
+import { useImagePreviewEffects } from "../../hooks/useImagePreviewEffects";
 
 interface ImageModalProps {
   open: boolean;
@@ -24,6 +28,9 @@ const ImageModal: React.FC<ImageModalProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
+  const { enabled: effectsEnabled } = useImagePreviewEffects();
+  const panel = useRef<HTMLDivElement>(null);
+  useDialogFocus(open, panel, onClose);
   const fullResImageUrl = getFullResUrl(imageUrl);
   const thumbnailSrc = getMediaAssetUrl(imageUrl);
   const fullResSrc = getMediaAssetUrl(fullResImageUrl);
@@ -51,7 +58,7 @@ const ImageModal: React.FC<ImageModalProps> = ({
   );
 
   useEffect(() => {
-    if (typeof window === "undefined") {
+    if (typeof window === "undefined" || !effectsEnabled) {
       return;
     }
 
@@ -66,10 +73,10 @@ const ImageModal: React.FC<ImageModalProps> = ({
     window.addEventListener("resize", updateViewportSize);
 
     return () => window.removeEventListener("resize", updateViewportSize);
-  }, []);
+  }, [effectsEnabled]);
 
   useEffect(() => {
-    if (!open) {
+    if (!open || !effectsEnabled) {
       return;
     }
 
@@ -79,16 +86,16 @@ const ImageModal: React.FC<ImageModalProps> = ({
     };
     window.addEventListener("mousemove", handleMouseMove);
     return () => window.removeEventListener("mousemove", handleMouseMove);
-  }, [mouseX, mouseY, open]);
+  }, [mouseX, mouseY, open, effectsEnabled]);
 
   // Telemetry drift
   useEffect(() => {
-    if (!open) return;
+    if (!open || !effectsEnabled) return;
     const interval = setInterval(() => {
       setAltitude((prev) => prev + (Math.random() > 0.5 ? 0.04 : -0.04));
     }, 500);
     return () => clearInterval(interval);
-  }, [open]);
+  }, [open, effectsEnabled]);
 
   // Preload full resolution image while thumbnail remains visible
   useEffect(() => {
@@ -102,7 +109,7 @@ const ImageModal: React.FC<ImageModalProps> = ({
     });
 
     const minDelayPromise = new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 350);
+      window.setTimeout(resolve, effectsEnabled ? 350 : 0);
     });
 
     const fullResPromise = new Promise<void>((resolve) => {
@@ -144,7 +151,7 @@ const ImageModal: React.FC<ImageModalProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [fullResSrc, open, shouldSwapToFullRes, thumbnailSrc]);
+  }, [fullResSrc, open, shouldSwapToFullRes, thumbnailSrc, effectsEnabled]);
 
   useEffect(() => {
     if (!open) return;
@@ -155,7 +162,37 @@ const ImageModal: React.FC<ImageModalProps> = ({
     };
   }, [open]);
 
-  return (
+  if (!effectsEnabled) return createPortal(
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="fixed inset-0 z-3000 flex items-center justify-center bg-black/80"
+          onClick={onClose}
+          initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0 }}
+        >
+          <motion.div
+            ref={panel}
+            role="dialog"
+            aria-modal="true"
+            aria-label={alt || t("upload.card.zoom", "Zoom image")}
+            data-image-effects="off"
+            tabIndex={-1}
+            className="relative overflow-hidden rounded-2xl"
+            onClick={(event) => event.stopPropagation()}
+            initial={false} animate={{ opacity: 1, scale: 1, rotateX: 0 }} transition={{ duration: 0 }}
+          >
+            <img src={fullResLoaded && shouldSwapToFullRes ? fullResSrc : thumbnailSrc} alt={alt} className="max-h-[85vh] max-w-[min(95vw,80rem)] object-contain" />
+            {isImageLoading && <p role="status" className="absolute inset-0 flex items-center justify-center bg-black/80 text-hyperion-cream">{t("upload.imageModal.loadingImage", "Loading image…")}</p>}
+            <button type="button" aria-label={t("common.close", "Close")} onClick={onClose} className="absolute right-3 top-3 flex size-11 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+              <X size={24} aria-hidden="true" />
+            </button>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>, document.body,
+  );
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -167,6 +204,12 @@ const ImageModal: React.FC<ImageModalProps> = ({
           onClick={onClose}
         >
           <motion.div
+            ref={panel}
+            role="dialog"
+            data-image-effects="on"
+            aria-modal="true"
+            aria-label={alt || t("upload.card.zoom", "Zoom image")}
+            tabIndex={-1}
             className="relative w-[95vw] h-[85vh] max-w-7xl overflow-hidden border border-white/10 shadow-2xl"
             style={{
               borderRadius: "60px 20px 80px 30px / 30px 70px 40px 90px",
@@ -389,7 +432,8 @@ const ImageModal: React.FC<ImageModalProps> = ({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };
 

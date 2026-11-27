@@ -7,7 +7,7 @@ vi.mock("react-leaflet", () => ({
   useMap: () => ({ addTo: vi.fn(), removeLayer: vi.fn() }),
 }));
 
-(L as any).heatLayer = vi.fn().mockReturnValue({ addTo: vi.fn() });
+Object.assign(L, { heatLayer: vi.fn().mockReturnValue({ addTo: vi.fn() }) });
 
 describe("HeatmapLayer", () => {
   it("renders without crashing", () => {

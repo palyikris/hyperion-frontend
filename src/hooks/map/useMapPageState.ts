@@ -10,6 +10,7 @@ import { areMapFiltersEqual } from "../../utils/map/mapFilters";
 import { toastService } from "../../services/toastService";
 import type { MapFiltersFormData } from "../../schemas/map/filters";
 import type { MapItem } from "../../types/map";
+import { convertVideoDetectionToMapItem } from "../../types/map";
 import type { ViewportState } from "../../components/features/map/MapViewportEvents";
 
 type ViewMode = "markers" | "heatmap" | "grid";
@@ -64,7 +65,7 @@ export function useMapPageState() {
   const debouncedFilters = useDebounce(filters, 350);
   const debouncedViewport = useDebounce(viewportState, 150);
 
-  const { data, isLoading, isFetching, isError, dataUpdatedAt } =
+  const { data, isLoading, isFetching, isError, dataUpdatedAt, refetch } =
     useMapData(debouncedFilters);
 
   const heatmapPoints = useMemo(() => {
@@ -101,26 +102,7 @@ export function useMapPageState() {
     const detections = data?.video_detections
       ? Object.values(data.video_detections)
           .flat()
-          .map((det) => ({
-            id: det.id,
-            lat:
-              typeof det.lat === "string"
-                ? parseFloat(det.lat as unknown as string)
-                : det.lat,
-            lng:
-              typeof det.lng === "string"
-                ? parseFloat(det.lng as unknown as string)
-                : det.lng,
-            has_trash: true,
-            status: "READY",
-            confidence: det.confidence ?? 1,
-            image_url: det.image_url,
-            address: det.address || undefined,
-            filename: det.media?.initial_metadata?.filename as
-              | string
-              | undefined,
-            detections: [det],
-          }))
+          .map(convertVideoDetectionToMapItem)
       : [];
     return [...items, ...detections];
   }, [data]);
@@ -269,6 +251,8 @@ export function useMapPageState() {
     viewMode,
     data,
     isLoading,
+    isError,
+    refetch,
     gridCells,
     maxGridCount,
     heatmapPoints,

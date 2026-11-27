@@ -17,8 +17,8 @@ type SignupFormValues = {
 };
 
 export const SignupForm = () => {
-  const { t, i18n } = useTranslation();
-  const signupSchema = useMemo(() => createSignupSchema(t), [t, i18n.resolvedLanguage]);
+  const { t } = useTranslation();
+  const signupSchema = useMemo(() => createSignupSchema(t), [t]);
   const { signup, isLoading } = useAuth();
   const {
     register,

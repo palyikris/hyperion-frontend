@@ -2,9 +2,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import VaultFilters from "./VaultFilters";
+import type { ComponentProps } from "react";
 
 vi.mock("../../shared/Button", () => ({
-  Button: ({ text, onClick, type = "button", disabled = false, icon }: any) => (
+  Button: ({ text, onClick, type = "button", disabled = false, icon }: ComponentProps<typeof import("../../shared/Button").Button>) => (
     <button
       type={type}
       onClick={onClick}

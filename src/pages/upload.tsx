@@ -26,12 +26,12 @@ const UploadPage = () => {
   const galleryItems = recentGalleryQuery.data;
 
   return (
-    <div className="relative min-h-screen bg-hyperion-cream">
+    <div className="relative min-h-screen overflow-x-clip bg-hyperion-cream">
       <PageAtmosphere variant="upload" />
 
       <div className="relative mx-auto w-full max-w-7xl px-6 pb-20 pt-12 sm:px-10 space-y-12">
         <header className="flex flex-col items-start gap-4">
-          <Title text={t("upload.page.title")} size="4xl" />
+          <Title text={t("upload.page.title")} size="4xl" className="max-w-full wrap-anywhere" />
           <p className="text-sm uppercase tracking-[0.4em] text-hyperion-slate-grey/70">
             {t("upload.page.subtitle")}
           </p>

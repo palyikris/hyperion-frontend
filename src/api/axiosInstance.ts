@@ -1,12 +1,12 @@
 
 import axios from 'axios';
 
-const apiBaseUrl =
+export const getApiBaseUrl = () =>
   (import.meta.env.VITE_API_BASE_URL as string | undefined) ||
   "http://localhost:8000/api";
 
 export const api = axios.create({
-  baseURL: apiBaseUrl,
+  baseURL: getApiBaseUrl(),
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",

@@ -1,3 +1,4 @@
+import { chartTooltipWrapperStyle, chartTooltipContentStyle } from "../../shared/chartStyles";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Calendar, ChevronDown } from "lucide-react";
@@ -63,14 +64,15 @@ const TrendsTooltip = ({ active, payload, label }: ChartTooltipProps) => {
   const rawValue = Number(payload[0].value ?? 0);
   const point = payload[0].payload;
   const percentChange = point?.percentChange;
-  const changePrefix =
-    percentChange && percentChange !== null && percentChange > 0 ? "+" : "";
+  const hasPercentChange = typeof percentChange === "number" && Number.isFinite(percentChange);
+  const changePrefix = hasPercentChange && percentChange > 0 ? "+" : "";
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
+      style={chartTooltipContentStyle}
       className="relative min-w-48 overflow-hidden rounded-2xl border border-hyperion-forest/25 bg-white/95 px-4 py-3 shadow-[0_12px_35px_rgba(26,95,84,0.2)] backdrop-blur-md"
     >
       <p className="relative text-[10px] font-bold uppercase tracking-[0.28em] text-hyperion-slate-grey/80">
@@ -79,12 +81,11 @@ const TrendsTooltip = ({ active, payload, label }: ChartTooltipProps) => {
       <p className="relative mt-1 text-xl font-bold text-hyperion-deep-sea">
         {t("stats.temporal.tooltip.detections", { count: rawValue })}
       </p>
-      <p className="relative mt-1 text-xs text-hyperion-slate-grey/80">
-        {t("stats.temporal.tooltip.percentageChange")}:{" "}
-        {percentChange === null
-          ? t("stats.temporal.tooltip.notAvailable")
-          : `${changePrefix}${percentChange?.toFixed(1)}%`}
-      </p>
+      {hasPercentChange && (
+        <p className="relative mt-1 text-xs text-hyperion-slate-grey/80">
+          {t("stats.temporal.tooltip.percentageChange")}: {changePrefix}{percentChange.toFixed(1)}%
+        </p>
+      )}
     </motion.div>
   );
 };
@@ -110,15 +111,9 @@ const TemporalTrendsChart = () => {
       { threshold: 0.4 },
     );
 
-    if (chartRef.current) {
-      observer.observe(chartRef.current);
-    }
-
-    return () => {
-      if (chartRef.current) {
-        observer.unobserve(chartRef.current);
-      }
-    };
+    const chart = chartRef.current;
+    if (chart) observer.observe(chart);
+    return () => observer.disconnect();
   }, []);
 
   const safeData = Array.isArray(temporalTrendsQuery.data)
@@ -370,6 +365,8 @@ const TemporalTrendsChart = () => {
                 domain={[0, "dataMax + 1"]}
               />
               <Tooltip
+                wrapperStyle={chartTooltipWrapperStyle}
+                isAnimationActive={false}
                 content={<TrendsTooltip />}
                 cursor={{ stroke: "var(--color-hyperion-soft-sky)" }}
                 trigger={tooltipTrigger}

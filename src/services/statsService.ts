@@ -15,6 +15,16 @@ import type {
 
 type LanguageCode = "en" | "hu";
 
+const getReportDates = (days: number) => {
+  const end = new Date();
+  const start = new Date(end);
+  start.setUTCDate(start.getUTCDate() - days + 1);
+  return {
+    start_date: start.toISOString().slice(0, 10),
+    end_date: end.toISOString().slice(0, 10),
+  };
+};
+
 interface CleanupManifestExportResult {
   blob: Blob;
   filename: string;
@@ -294,7 +304,7 @@ export const statsService = {
     language: LanguageCode = "en",
   ): Promise<CleanupManifestExportResult> => {
     const response = await api.get<Blob>("/stats/reports/manifest", {
-      params: { days, language },
+      params: { ...getReportDates(days), language },
       responseType: "blob",
     });
 
@@ -308,12 +318,8 @@ export const statsService = {
     days = 30,
     language: LanguageCode = "en",
   ): Promise<CleanupManifestExportResult> => {
-    console.log(
-      `Requesting PDF report with params: days=${days}, language=${language}`,
-    );
-
     const response = await api.get<Blob>("/stats/reports/pdf", {
-      params: { days, language },
+      params: { ...getReportDates(days), language },
       responseType: "blob",
     });
 

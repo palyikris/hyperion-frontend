@@ -48,7 +48,7 @@ const MarkerPreviewImage: React.FC<MarkerPreviewImageProps> = ({
 
 const MarkerDetails: React.FC<MarkerDetailsProps> = ({ item, onImageZoom }) => {
   const { t } = useTranslation();
-  const { data: logsData, isLoading: isLogsLoading } = useMapLogs(item.id);
+  const { data: logsData, isLoading: isLogsLoading } = useMapLogs(item.media_id ?? item.id);
   const logs = logsData?.history ?? [];
   const navigate = useNavigate();
 

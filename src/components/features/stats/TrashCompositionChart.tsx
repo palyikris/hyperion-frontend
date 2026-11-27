@@ -1,3 +1,4 @@
+import { chartTooltipWrapperStyle, chartTooltipContentStyle } from "../../shared/chartStyles";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -31,6 +32,7 @@ const TrashCompositionTooltip = ({ active, payload }: ChartTooltipProps) => {
       initial={{ opacity: 0, y: 8, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
+      style={chartTooltipContentStyle}
       className="relative min-w-52 overflow-hidden rounded-2xl border border-hyperion-deep-sea/30 bg-white/95 px-4 py-3 shadow-[0_12px_35px_rgba(26,95,84,0.2)] backdrop-blur-md"
     >
       <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-hyperion-slate-grey/80">
@@ -341,6 +343,8 @@ const TrashCompositionChart = () => {
                     {totalDetections.toLocaleString()}
                   </text>
                   <Tooltip
+                    wrapperStyle={chartTooltipWrapperStyle}
+                    isAnimationActive={false}
                     content={<TrashCompositionTooltip />}
                     trigger={tooltipTrigger}
                   />

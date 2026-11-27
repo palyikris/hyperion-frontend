@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import LoginPage from "./login";
+import type { ReactNode } from "react";
 
 const { useAuthMock } = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
@@ -38,11 +39,11 @@ vi.mock("react-i18next", () => ({
 }));
 
 vi.mock("../components/shared/Title", () => ({
-  Title: ({ text }: any) => <h1>{text}</h1>,
+  Title: ({ text }: { text: string }) => <h1>{text}</h1>,
 }));
 
 vi.mock("../components/shared/animation/ScrollReveal", () => ({
-  ScrollReveal: ({ children, className }: any) => (
+  ScrollReveal: ({ children, className }: { children?: ReactNode; className?: string }) => (
     <div className={className}>{children}</div>
   ),
 }));
@@ -60,7 +61,7 @@ vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual("react-router-dom");
   return {
     ...actual,
-    BrowserRouter: ({ children }: any) => <div>{children}</div>,
+    BrowserRouter: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   };
 });
 

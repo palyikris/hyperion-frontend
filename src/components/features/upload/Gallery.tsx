@@ -16,8 +16,6 @@ const Gallery = ({
   onCardZoom,
   showInfo,
 }: GalleryProps) => {
-  console.log("Rendering Gallery with items:", items);
-
   return (
     <>
       <section
@@ -40,7 +38,7 @@ const Gallery = ({
               ? `${sizeStr}, ${item.initial_metadata.width}x${item.initial_metadata.height}`
               : sizeStr;
           }
-          const title = `${item.initial_metadata?.filename}` || "Untitled";
+          const title = String(item.initial_metadata?.filename || "Untitled");
 
           return (
             <GalleryCard
@@ -63,14 +61,14 @@ const Gallery = ({
           );
         })}
       </section>
-      <Divider label="Video detections" className="my-6"></Divider>
+      {!!video_items?.length && <Divider label="Video detections" className="my-6" />}
       <section
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
         id="video-items"
       >
         {video_items?.map((item, i) => {
           const media = items.find((media) => media.id === item.media_id);
-          const title = `${media?.initial_metadata?.filename || "Untitled"} - ${item.label}`;
+          const title = `${item.filename || media?.initial_metadata?.filename || "Untitled"} - ${item.label}`;
           const metadataInfo = `Confidence: ${(item.confidence * 100).toFixed(
             2,
           )}%, Timestamp: ${item.timestamp_in_video}s`;
@@ -79,10 +77,12 @@ const Gallery = ({
               key={item.id}
               index={i}
               id={item.id}
+              parentMediaId={item.media_id}
               title={title}
               imageUrl={item.frame_hf_path}
               status={"READY" as CardStatus}
               gpsCoordinates={"N/A"}
+              address={item.address}
               timestamp={item.created_at}
               metadataInfo={metadataInfo}
               onZoom={() => onCardZoom?.(item.id, item.frame_hf_path)}

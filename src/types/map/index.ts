@@ -15,6 +15,7 @@ export interface MapLogsResponse {
 
 export interface MapItem {
   id: string;
+  media_id?: string;
   filename?: string;
   status: string;
   failed_reason?: string;
@@ -28,6 +29,22 @@ export interface MapItem {
   confidence: number;
   detections: Detection[];
 }
+
+export const convertVideoDetectionToMapItem = (detection: VideoDetection): MapItem => ({
+  id: detection.id,
+  media_id: detection.media_id,
+  filename: detection.filename ?? detection.media?.initial_metadata?.filename as string | undefined,
+  status: detection.status ?? detection.media?.status ?? "READY",
+  worker_name: detection.worker_name ?? detection.media?.assigned_worker,
+  lat: Number(detection.lat),
+  lng: Number(detection.lng),
+  altitude: detection.altitude,
+  address: detection.address ?? undefined,
+  image_url: detection.image_url,
+  has_trash: true,
+  confidence: detection.confidence * 100,
+  detections: [detection],
+});
 
 export const convertMediaResponseToMapItem = (
   media: MediaResponse,

@@ -3,9 +3,12 @@ import { mediaService } from "../../services/mediaService";
 import type { MediaPatchRequest } from "../../types/lab";
 import { toastService } from "../../services/toastService";
 import i18n from "i18next";
+import { invalidateMediaQueries } from "../../utils/invalidateMediaQueries";
+import { useNavigate } from "react-router-dom";
 
 export const useUpdateMedia = () => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   return useMutation({
     mutationFn: ({
@@ -15,14 +18,12 @@ export const useUpdateMedia = () => {
       mediaId: string;
       patchData: MediaPatchRequest;
     }) => mediaService.patchMedia(mediaId, patchData),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["media", variables.mediaId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["video", variables.mediaId],
-      });
+    onSuccess: (data, { patchData }) => {
       toastService.success(i18n.t("media.toast.updateSuccess"));
+      if (!data && patchData.item_type === "video" && patchData.detections?.length === 0) {
+        navigate("/vault", { replace: true });
+      }
+      return invalidateMediaQueries(queryClient);
     },
     onError: () => {
       toastService.error(i18n.t("media.toast.updateError"));

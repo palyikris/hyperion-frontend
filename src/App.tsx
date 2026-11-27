@@ -1,22 +1,26 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import { MainLayout } from "./components/layout/MainLayout";
-import LoginPage from "./pages/login";
-import SignupPage from "./pages/signup";
 import { Toaster } from "sonner";
 import ProtectedRoute from "./components/shared/ProtectedRoute";
-import SettingsPage from "./pages/settings";
-import DashboardPage from "./pages/dashboard";
-import UploadPage from "./pages/upload";
-import VaultPage from "./pages/vault";
-import { MapPage } from "./pages/map";
-import StatsPage from "./pages/stats";
-import LabPage from "./pages/lab";
+import LoadingScreen from "./components/shared/LoadingScreen";
+
+const LoginPage = lazy(() => import("./pages/login"));
+const SignupPage = lazy(() => import("./pages/signup"));
+const SettingsPage = lazy(() => import("./pages/settings"));
+const DashboardPage = lazy(() => import("./pages/dashboard"));
+const UploadPage = lazy(() => import("./pages/upload"));
+const VaultPage = lazy(() => import("./pages/vault"));
+const MapPage = lazy(() => import("./pages/map").then(({ MapPage }) => ({ default: MapPage })));
+const StatsPage = lazy(() => import("./pages/stats"));
+const LabPage = lazy(() => import("./pages/lab"));
 
 const AppRouter = () => {
   return (
     <>
       <Toaster position="bottom-left" richColors />
       <BrowserRouter>
+        <Suspense fallback={<LoadingScreen />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage></SignupPage>} />
@@ -32,6 +36,7 @@ const AppRouter = () => {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/map" element={<MapPage />} />
+            <Route path="/lab" element={<Navigate to="/vault" replace />} />
             <Route path="/lab/:id" element={<LabPage />} />
             <Route path="/upload" element={<UploadPage />} />
             <Route path="/vault" element={<VaultPage />} />
@@ -40,6 +45,7 @@ const AppRouter = () => {
 
           <Route path="*" element={<>404</>} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </>
   );

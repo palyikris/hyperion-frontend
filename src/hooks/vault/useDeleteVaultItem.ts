@@ -2,18 +2,20 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toastService } from "../../services/toastService";
 import { vaultService } from "../../services/vaultService";
+import { api } from "../../api/axiosInstance";
+import { invalidateMediaQueries } from "../../utils/invalidateMediaQueries";
 
 export const useDeleteVaultItem = () => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => vaultService.deleteVaultItem(id),
+    mutationFn: async (target: string | { id: string; mediaId: string }): Promise<void> => {
+      if (typeof target === "string") await vaultService.deleteVaultItem(target);
+      else await api.delete(`/lab/${target.mediaId}/detections/${target.id}`);
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["vault"] });
-      queryClient.invalidateQueries({ queryKey: ["upload", "recent-gallery"] });
-      queryClient.invalidateQueries({ queryKey: ["map-data"] });
-      queryClient.invalidateQueries({ queryKey: ["map-logs"] });
+      void invalidateMediaQueries(queryClient);
       toastService.success(
         t("vault.toast.deleteSuccessTitle"),
         t("vault.toast.deleteSuccessMessage"),

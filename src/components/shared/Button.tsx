@@ -1,87 +1,51 @@
-import type { ReactNode } from "react";
-import { MagneticWrapper } from "./animation/MagneticWrapper";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 
-type ButtonProps = {
+type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   text: string;
-  onClick?: () => void;
-  className?: string;
   icon?: ReactNode;
-  type?: "button" | "submit" | "reset";
-  disabled?: boolean;
   animateIcon?: boolean;
-  theme?: "primary" | "info" | "danger";
-  id?: string;
+  theme?: "primary" | "info" | "danger" | "surface";
+  size?: "sm" | "md" | "lg";
+  fullWidth?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 };
 
 export const Button = ({
   text,
-  onClick,
-  className,
+  className = "",
   icon,
   type = "button",
   disabled = false,
   animateIcon = true,
   theme = "primary",
-  id,
+  size = "lg",
+  fullWidth = true,
+  ...props
 }: ButtonProps) => {
+  const iconOnly = text.trim().length === 0;
   const themeClasses = {
-    primary: "bg-hyperion-deep-sea text-white hover:bg-hyperion-deep-sea/90",
-    info: "bg-hyperion-cool-aqua text-hyperion-deep-sea hover:bg-hyperion-cool-aqua/90",
-    danger:
-      "bg-hyperion-burnt-orange text-white hover:bg-hyperion-burnt-orange/90",
+    primary: "bg-hyperion-deep-sea text-white hover:bg-hyperion-forest",
+    info: "bg-hyperion-cool-aqua text-hyperion-deep-sea hover:bg-hyperion-sage-mint",
+    danger: "bg-hyperion-burnt-orange text-white hover:bg-hyperion-burnt-orange/90",
+    surface: "border border-hyperion-fog-grey bg-white text-hyperion-forest hover:bg-hyperion-soft-sky",
   };
 
-  const themeClass = themeClasses[theme];
-  const hoverClassName = disabled
-    ? "cursor-default"
-    : "hover:shadow-xl hover:shadow-hyperion-deep-sea/30 hover:-translate-y-1";
-
-  const baseClassName =
-    "w-full font-bold py-4 shadow-lg shadow-hyperion-deep-sea/20 transition-all duration-500 transform active:scale-[0.97] flex items-center justify-center space-x-3 group disabled:opacity-60 disabled:transform-none";
-  const combinedClassName = `${baseClassName} ${hoverClassName} ${themeClass} ${className}`;
-
   return (
-    <MagneticWrapper disabled={disabled}>
-      <button
-        className={combinedClassName}
-        style={{
-          borderRadius: "28px 44px 30px 48px / 40px 28px 46px 32px",
-          transition: "all 0.5s ease, border-radius 0.5s ease",
-        }}
-        onMouseEnter={
-          disabled
-            ? undefined
-            : (e) => {
-                e.currentTarget.style.borderRadius =
-                  "48px 30px 44px 28px / 32px 46px 28px 40px";
-              }
-        }
-        onMouseLeave={
-          disabled
-            ? undefined
-            : (e) => {
-                e.currentTarget.style.borderRadius =
-                  "28px 44px 30px 48px / 40px 28px 46px 32px";
-              }
-        }
-        type={type}
-        disabled={disabled}
-        onClick={onClick}
-        id={id}
-      >
-        {text !== "" && <span>{text}</span>}
-        {icon && (
-          <span
-            className={
-              animateIcon
-                ? "transition-all duration-500 group-hover:translate-x-2 group-hover:scale-110 group-hover:rotate-12"
-                : ""
-            }
-          >
-            {icon}
-          </span>
-        )}
-      </button>
-    </MagneticWrapper>
+    <button
+      {...props}
+      type={type}
+      disabled={disabled}
+      className={`hyperion-button hyperion-button--${size} ${iconOnly ? "hyperion-icon-button" : fullWidth ? "w-full" : "w-auto"} ${themeClasses[theme]} ${className}`}
+    >
+      {!iconOnly && <span>{text}</span>}
+      {icon && (
+        <span
+          aria-hidden="true"
+          className={`hyperion-button__icon ${animateIcon && !iconOnly ? "hyperion-button__icon--animated" : ""}`}
+        >
+          {icon}
+        </span>
+      )}
+    </button>
   );
 };

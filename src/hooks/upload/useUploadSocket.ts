@@ -5,6 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { GalleryItem, WSStatusUpdate } from "../../types/upload";
 import { toastService } from "../../services/toastService";
 import type { VideoDetectionResponse } from "../../types/lab";
+import { invalidateMediaQueries } from "../../utils/invalidateMediaQueries";
+import { getApiBaseUrl } from "../../api/axiosInstance";
 
 interface VaultCacheData {
   total: number;
@@ -85,10 +87,7 @@ export const useUploadSocket = () => {
       }
 
       if (update.status === "READY" || update.status === "FAILED") {
-        queryClient.invalidateQueries({
-          queryKey: ["upload", "recent-gallery"],
-        });
-        queryClient.invalidateQueries({ queryKey: ["vault"] });
+        void invalidateMediaQueries(queryClient);
       }
     },
     [queryClient],
@@ -98,7 +97,7 @@ export const useUploadSocket = () => {
     if (socketRef.current?.readyState === WebSocket.OPEN) return;
 
     const apiBaseUrl =
-      import.meta.env.VITE_API_BASE_URL || `${window.location.origin}/api`;
+      getApiBaseUrl();
     const wsUrl = new URL(apiBaseUrl, window.location.origin);
     wsUrl.protocol = wsUrl.protocol === "https:" ? "wss:" : "ws:";
     wsUrl.pathname = `${wsUrl.pathname.replace(/\/$/, "")}/upload/ws/updates`;

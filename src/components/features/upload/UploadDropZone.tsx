@@ -301,6 +301,8 @@ const UploadDropZone = ({
               </h3>
               {isUploading && !uploadStates.every((state) => state.status === "completed") ? (
                 <Button
+                  fullWidth={false}
+                  size="sm"
                   onClick={handleCancelUpload}
                   text={t("upload.uploadCancel")}
                   icon={<XIcon className="w-4 h-4" />}
@@ -308,6 +310,8 @@ const UploadDropZone = ({
                 ></Button>
               ) : (
                 <Button
+                  fullWidth={false}
+                  size="sm"
                   onClick={handleUpload}
                   disabled={disabled || isUploading}
                   text={t("nav.main.upload")}

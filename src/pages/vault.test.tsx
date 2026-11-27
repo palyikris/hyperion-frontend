@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import VaultPage from "./vault";
+import type { ComponentProps } from "react";
 
 const {
   useVaultMock,
@@ -22,7 +23,7 @@ vi.mock("../hooks/vault/useDeleteAllVault", () => ({
 }));
 
 vi.mock("../components/features/upload/Gallery", () => ({
-  default: ({ items, onCardZoom }: any) => (
+  default: ({ items, onCardZoom }: ComponentProps<typeof import("../components/features/upload/Gallery").default>) => (
     <div>
       <div>Gallery with {items.length} item(s)</div>
       <button
@@ -36,7 +37,7 @@ vi.mock("../components/features/upload/Gallery", () => ({
 }));
 
 vi.mock("../components/shared/ImageModal", () => ({
-  default: ({ open, alt, imageUrl, onClose }: any) =>
+  default: ({ open, alt, imageUrl, onClose }: ComponentProps<typeof import("../components/shared/ImageModal").default>) =>
     open ? (
       <div>
         <div>{`Image modal: ${alt} ${imageUrl}`}</div>
@@ -62,7 +63,7 @@ vi.mock("../components/features/vault/VaultFilters", () => ({
     onOrderByChange,
     onToggleDirection,
     onPageSizeChange,
-  }: any) => (
+  }: ComponentProps<typeof import("../components/features/vault/VaultFilters").default>) => (
     <div>
       <button type="button" onClick={() => onSearchChange("nebula")}>
         apply search filter
@@ -84,7 +85,7 @@ vi.mock("../components/features/vault/VaultFilters", () => ({
 }));
 
 vi.mock("../components/features/vault/VaultPagination", () => ({
-  default: ({ onPageChange }: any) => (
+  default: ({ onPageChange }: ComponentProps<typeof import("../components/features/vault/VaultPagination").default>) => (
     <button type="button" onClick={() => onPageChange(2)}>
       go to page 2
     </button>
@@ -96,7 +97,7 @@ vi.mock("../components/features/vault/VaultEmptyState", () => ({
 }));
 
 vi.mock("../components/shared/ConfirmModal", () => ({
-  default: ({ isOpen, title, onConfirm, onClose }: any) =>
+  default: ({ isOpen, title, onConfirm, onClose }: ComponentProps<typeof import("../components/shared/ConfirmModal").default>) =>
     isOpen ? (
       <div>
         <div>{title}</div>
@@ -111,7 +112,7 @@ vi.mock("../components/shared/ConfirmModal", () => ({
 }));
 
 vi.mock("../components/shared/Divider", () => ({
-  default: ({ label }: any) => <div>{label}</div>,
+  default: ({ label }: ComponentProps<typeof import("../components/shared/Divider").default>) => <div>{label}</div>,
 }));
 
 vi.mock("../components/shared/decoration", () => ({

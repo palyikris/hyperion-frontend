@@ -6,6 +6,7 @@
     "clear": "Kiválasztás törlése"
   },
   "map": {
+    "loadError": "Nem sikerült betölteni a térkép adatait. Kérlek, próbáld újra.",
     "show_filters": "Szűrők megjelenítése",
     "go_to_my_location": "Ugrás a helyzetemre",
     "search_label": "Cím vagy város keresése...",
@@ -100,6 +101,8 @@
     }
   },
   "nav": {
+    "openMenu": "Menü megnyitása",
+    "closeMenu": "Menü bezárása",
     "brand": "HYPERION",
     "logout": "Kijelentkezés",
     "userProfileAlt": "Felhasznalo profil",
@@ -134,6 +137,7 @@
     }
   },
   "auth": {
+    "sessionError": "Nem sikerült ellenőrizni a munkamenetet. Kérlek, próbáld újra.",
     "toast": {
       "signupSuccessTitle": "Fiók létrehozva",
       "signupSuccessMessage": "Kérlek, jelentkezz be a folytatáshoz.",
@@ -152,6 +156,7 @@
       "invalidEmail": "Érvénytelen email cím",
       "emailRequired": "Email cím megadása kötelező",
       "passwordMinLength": "A jelszó legalább 8 karakter legyen",
+      "passwordMaxLength": "A jelszó legfeljebb 72 UTF-8 bájt lehet (az ékezetes karakterek több bájtot foglalhatnak).",
       "fullNameRequired": "A teljes név megadása kötelező"
     }
   },
@@ -170,6 +175,8 @@
       "fullNameLabel": "Teljes név",
       "fullNamePlaceholder": "Teljes név",
       "languageLabel": "Alkalmazás nyelve",
+      "imageEffectsLabel": "Képelőnézet effektusai",
+      "imageEffectsDescription": "Drónfelület és animációk a teljes képernyős előnézetben. Mentés ebben a böngészőben.",
       "languageOptionEnglish": "Angol",
       "languageOptionHungarian": "Magyar",
       "submit": "Változások mentése"
@@ -426,11 +433,14 @@
     }
   },
   "common": {
+    "close": "Bezárás",
+    "retry": "Újrapróbálkozás",
     "remove": "Eltávolítás",
     "delete": "Törlés",
     "cancel": "Mégse"
   },
   "vault": {
+    "loadError": "Nem sikerült betölteni a tárolót. Kérlek, próbáld újra.",
     "toast": {
       "deleteSuccessTitle": "Elem törölve",
       "deleteSuccessMessage": "Az elem el lett távolítva a tárolóból.",
@@ -459,7 +469,10 @@
       "apply": "Szűrők alkalmazása",
       "toggleSort": "Rendezési irány váltása",
       "reset": "Szűrők visszaállítása",
-      "pageSizeLabel": "Elemek/oldal"
+      "pageSizeLabel": "Elemek/oldal",
+      "toggleDirection": "Rendezési irány megfordítása",
+      "ascending": "Növekvő",
+      "descending": "Csökkenő"
     },
     "validation": {
       "searchTooLong": "A keresés legfeljebb 120 karakter lehet",
@@ -503,6 +516,7 @@
       "invalidSize": "A(z) {{fileName}} fájl üres vagy meghaladja a feltöltési méretkorlátot."
     },
     "imageModal": {
+      "loadingImage": "Kép betöltése…",
       "range": "TÁV: 402m",
       "heading": "IRÁNY: 184°",
       "pitch": "Dőlés",
@@ -558,7 +572,10 @@
       },
       "gpsLabel": "GPS:",
       "metadataLabel": "Metaadat:",
-      "deleting": "Törlés..."
+      "deleting": "Törlés...",
+      "delete": "Elem törlése",
+      "open_lab": "Képlabor megnyitása",
+      "zoom": "Kép nagyítása"
     },
     "deleteSingleTitle": "Médiaelem törlése?",
     "deleteSingleDescription": "Biztosan törölni akarod ezt a médiaelemet? Ez a művelet nem vonható vissza.",
@@ -584,6 +601,7 @@
   },
   "lab": {
     "page": {
+      "loadError": "Nem sikerült betölteni a médiát. Lehetséges, hogy már törölték.",
       "title": "Képlabor",
       "subtitle": "Média részletek megtekintése és szerkesztése",
       "location": "Helyszín",
@@ -592,6 +610,8 @@
     },
     "form": {
       "latitudeLabel": "Szélesség",
+      "use_my_location": "Saját helyzet használata",
+      "locating": "Helymeghatározás…",
       "latitudePlaceholder": "Adj meg szélességet...",
       "longitudeLabel": "Hosszúság",
       "longitudePlaceholder": "Adj meg hosszúságot...",
@@ -600,7 +620,13 @@
       "save": "Metaadatok mentése",
       "reset": "Visszaállítás",
       "add_detection": "Detektálás hozzáadása",
-      "delete_selected": "Törlés"
+      "delete_selected": "Törlés",
+      "detection_actions": "Észlelések műveletei",
+      "more_actions": "További műveletek",
+      "save_detections": "Észlelések mentése",
+      "saving": "Mentés…",
+      "cancel_draw": "Rajzolás megszakítása",
+      "mark_all_clean": "Összes tisztának jelölése"
     },
     "detections": {
       "confidence": {

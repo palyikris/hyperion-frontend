@@ -5,6 +5,7 @@ import { Filter, Navigation, Maximize, X, RefreshCcw } from "lucide-react";
 
 import { Title } from "../../shared/Title";
 import { Button } from "../../shared/Button";
+import { Slider } from "../../shared/Slider";
 
 type ViewMode = "markers" | "heatmap" | "grid";
 
@@ -118,17 +119,14 @@ export const DetectionQualitySection: React.FC<DetectionQualitySectionProps> = (
 
   return (
     <div className="space-y-3">
-      <label className="text-[10px] font-black text-hyperion-slate-grey uppercase tracking-[0.2em]">
+      <label htmlFor="confidence-filter-input" className="text-[10px] font-black text-hyperion-slate-grey uppercase tracking-[0.2em]">
         {t("map.filters.detection_quality", "Detection Quality")}
       </label>
-      <input
-        type="range"
-        className="w-full h-1.5 bg-hyperion-fog-grey rounded-lg appearance-none cursor-pointer accent-hyperion-sage-mint transition-all"
-        min="0"
-        max="100"
-        value={minConfidenceValue}
-        onChange={(event) => onChange(Number(event.target.value))}
+      <Slider
         id="confidence-filter-input"
+        value={minConfidenceValue}
+        aria-valuetext={`${minConfidenceValue}%`}
+        onValueChange={onChange}
       />
       <div className="flex justify-between text-[10px] font-bold text-hyperion-deep-sea px-1">
         <span>{t("map.filters.zero_percent", "0%")}</span>
@@ -150,13 +148,15 @@ export const StatusFilterSection: React.FC<StatusFilterSectionProps> = ({
 
   return (
     <>
-      <div className="flex gap-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-center gap-2">
         <Button
           text={t("map.filters.has_trash", "HAS TRASH")}
           onClick={() => onHasTrashChange(true)}
           type="button"
           theme="danger"
-          className={`px-4 text-xs w-full transition-all ${
+          size="sm"
+          aria-pressed={effectiveHasTrashValue === true}
+          className={`px-2 text-xs transition-all ${
             effectiveHasTrashValue === true
               ? "ring-2 ring-hyperion-muted-gold/90"
               : "opacity-70"
@@ -168,7 +168,9 @@ export const StatusFilterSection: React.FC<StatusFilterSectionProps> = ({
           onClick={() => onHasTrashChange(false)}
           type="button"
           theme="info"
-          className={`px-4 text-xs w-full transition-all ${
+          size="sm"
+          aria-pressed={effectiveHasTrashValue === false}
+          className={`px-2 text-xs transition-all ${
             effectiveHasTrashValue === false
               ? "ring-2 ring-hyperion-deep-sea/50"
               : "opacity-70"
