@@ -26,8 +26,9 @@ for (const width of [1280, 375]) {
     ]) {
       await page.goto(path);
       await expect(page.locator(ready).first()).toBeAttached();
-      await expect(page.locator("main")).toBeVisible();
-      const overflow = await page.locator("main").evaluate((element) => element.scrollWidth - element.clientWidth);
+      const content = page.locator(path === "/map" ? ".leaflet-container" : "main");
+      await expect(content).toBeVisible();
+      const overflow = await content.evaluate((element) => element.scrollWidth - element.clientWidth);
       if (overflow > 1) {
         await testInfo.attach(`${path.replaceAll("/", "-")}-overflow`, {
           contentType: "application/json",
