@@ -128,6 +128,7 @@ export const DetectionQualitySection: React.FC<DetectionQualitySectionProps> = (
         min="0"
         max="100"
         value={minConfidenceValue}
+        aria-valuetext={`${minConfidenceValue}%`}
         onChange={(event) => onChange(Number(event.target.value))}
         id="confidence-filter-input"
       />

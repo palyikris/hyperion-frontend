@@ -167,7 +167,8 @@ const VaultFilters = ({
       <Button
         onClick={onToggleDirection}
         className="px-4 transition-colors shadow-sm"
-        ariaLabel={t("vault.filters.sortByLabel", "Sort By")}
+        aria-label={t("vault.filters.toggleDirection", "Reverse sort direction")}
+        title={t(direction === "asc" ? "vault.filters.ascending" : "vault.filters.descending", direction === "asc" ? "Ascending" : "Descending")}
         text={""}
         type="button"
         icon={

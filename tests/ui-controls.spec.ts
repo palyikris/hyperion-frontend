@@ -135,7 +135,7 @@ test("map uses the same themed, labeled, keyboard-controlled slider", async ({ p
       const panelBox = (await panel.boundingBox())!;
       expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);
     }
-    const closeButton = panel.locator("form > button");
+    const closeButton = panel.getByRole("button", { name: "Close filters", exact: true });
     const closeUncovered = await closeButton.evaluate((element) => {
       const bounds = element.getBoundingClientRect();
       return element.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2));

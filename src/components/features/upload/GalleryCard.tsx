@@ -12,6 +12,7 @@ import ConfirmModal from "../../shared/ConfirmModal";
 import { useDeleteVaultItem } from "../../../hooks/vault/useDeleteVaultItem";
 import { useTranslation } from "react-i18next";
 import GalleryCardTechnicalOverlay from "./GalleryCardTechnicalOverlay";
+import { Button } from "../../shared/Button";
 
 interface GalleryCardProps {
   id: string;
@@ -154,19 +155,20 @@ const GalleryCard = ({
         }
         delay={index * 0.02}
       >
-        {status === "READY" && initialShowInfo && (
-          <button
-            type="button"
+        {status === "READY" && initialShowInfo && technical_metadata && !isDeleting && (
+          <Button
+            text=""
+            theme="surface"
+            size="sm"
             aria-label={t("upload.card.technical.heading", "Technical Specs")}
+            title={t("upload.card.technical.heading", "Technical Specs")}
             onClick={(e) => {
               e.stopPropagation();
               setShowInfo(true);
             }}
-            className="absolute top-4 right-4 z-20 min-h-11 min-w-11 p-2 rounded-full bg-white text-hyperion-forest shadow-sm gallery-hover-control opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-all hover:bg-hyperion-cool-aqua hover:text-white border border-hyperion-fog-grey"
-            style={{ boxShadow: "0 2px 8px rgba(8,36,33,0.10)" }}
-          >
-            <Info size={18} />
-          </button>
+            className="gallery-card-action absolute top-4 right-4 z-20"
+            icon={<Info size={18} />}
+          />
         )}
 
         <ImageSection
