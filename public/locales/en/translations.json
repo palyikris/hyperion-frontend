@@ -1,4 +1,19 @@
 {
+  "datePicker": {
+    "placeholder": "Select a date",
+    "calendarFor": "Calendar for {{label}}",
+    "chooseMonth": "Choose month",
+    "chooseYear": "Choose year",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "previousYears": "Previous years",
+    "nextYears": "Next years",
+    "today": "Today",
+    "clear": "Clear date",
+    "keyboardHelp": "Use arrow keys to move by day or week, Page Up and Page Down to change month, and Enter to select. Escape closes the calendar."
+  },
   "searchableSelect": {
     "select": "Select...",
     "search": "Search...",
@@ -6,7 +21,6 @@
     "clear": "Clear selection"
   },
   "map": {
-    "loadError": "Map data could not be loaded. Please try again.",
     "show_filters": "Show filters",
     "go_to_my_location": "Go to my location",
     "search_label": "Search address or city...",
@@ -58,11 +72,13 @@
       "analysis": "Grid Analysis",
       "cell": "Cell",
       "total_hits": "Total hits",
-      "trash_density": "Trash density",
+      "trash_density": "Relative trash density",
+      "density_reference": "100% marks the visible cell with the most trash-positive hits.",
       "avg_confidence": "Average AI confidence",
       "dominant_label": "Dominant label",
       "no_label": "N/A"
-    }
+    },
+    "loadError": "Map data could not be loaded. Please try again."
   },
   "login": {
     "page": {
@@ -101,8 +117,6 @@
     }
   },
   "nav": {
-    "openMenu": "Open menu",
-    "closeMenu": "Close menu",
     "brand": "HYPERION",
     "logout": "Logout",
     "userProfileAlt": "User profile",
@@ -122,7 +136,9 @@
     "toast": {
       "labRedirectTitle": "Don't be surprised!",
       "labRedirectMessage": "We navigated you to the vault, first select a media item and then click the 'Search icon' button."
-    }
+    },
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "loading": {
     "logoAlt": "Hyperion logo",
@@ -137,7 +153,6 @@
     }
   },
   "auth": {
-    "sessionError": "Your session could not be checked. Please try again.",
     "toast": {
       "signupSuccessTitle": "Account created successfully!",
       "signupSuccessMessage": "Please log in to continue.",
@@ -156,9 +171,10 @@
       "invalidEmail": "Invalid email address",
       "emailRequired": "Email is required",
       "passwordMinLength": "Password must be at least 8 characters",
-      "passwordMaxLength": "Password must be at most 72 UTF-8 bytes (accented characters may use more than one byte).",
-      "fullNameRequired": "Full name is required"
-    }
+      "fullNameRequired": "Full name is required",
+      "passwordMaxLength": "Password must be at most 72 UTF-8 bytes (accented characters may use more than one byte)."
+    },
+    "sessionError": "Your session could not be checked. Please try again."
   },
   "settings": {
     "page": {
@@ -175,15 +191,16 @@
       "fullNameLabel": "Full name",
       "fullNamePlaceholder": "Full name",
       "languageLabel": "Application language",
-      "imageEffectsLabel": "Image preview effects",
-      "imageEffectsDescription": "Drone overlays and animations in full-screen previews. Saved on this browser.",
       "languageOptionEnglish": "English",
       "languageOptionHungarian": "Hungarian",
-      "submit": "Save changes"
+      "submit": "Save changes",
+      "imageEffectsLabel": "Image preview effects",
+      "imageEffectsDescription": "Drone overlays and animations in full-screen previews. Saved on this browser."
     },
     "validation": {
       "fullNameRequired": "Full name is required",
-      "languageRequired": "Language is required"
+      "languageRequired": "Language is required",
+      "languageUnsupported": "Choose English or Hungarian."
     }
   },
   "dashboard": {
@@ -222,7 +239,7 @@
   "stats": {
     "page": {
       "title": "Stats",
-      "subtitle": "Environmental Footprint, Temporal Trends, AI Fleet Efficiency, Mean Time to Process, Hotspot Density & Trash Composition",
+      "subtitle": "Temporal Trends, AI Fleet Efficiency, Mean Time to Process, Hotspot Density & Trash Composition",
       "loadError": "Failed to load stats charts."
     },
     "command": {
@@ -262,10 +279,15 @@
       "hotspot": "Measures concentration of high-confidence detections and spatial intensity of activity zones. Locate and focus deployment resources where waste concentration is highest for maximum operational efficiency.",
       "temporal": "Tracks detection volume over time to reveal acceleration, seasonality, and intervention effect. Monitor whether your cleanup efforts are working and detect seasonal patterns to plan targeted interventions.",
       "fleet": "Aggregates worker reliability, throughput, and success-failure balance across autonomous agents. Ensure your AI fleet is performing well and identify underperforming workers that need maintenance or retraining.",
-      "mttp": "Shows median operational latency from input to completed processing for worker optimization. Identify bottlenecks in your system and optimize worker allocation to improve responsiveness."
+      "mttp": "Shows mean operational latency from input to completed processing for worker optimization. Identify bottlenecks in your system and optimize worker allocation to improve responsiveness."
     },
     "environmental": {
       "title": "Environmental Footprint",
+      "states": {
+        "error": "Failed to load environmental footprint.",
+        "loading": "Loading environmental footprint...",
+        "retry": "Retry"
+      },
       "cards": {
         "impactMasterCard": "Impact Master Card",
         "totalArea": "Total Area (m²)",
@@ -430,17 +452,30 @@
     },
     "shared": {
       "info": "info"
+    },
+    "exportRange": {
+      "title": "Choose report dates",
+      "description": "Include media uploaded between these dates, including both days (UTC).",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "cancel": "Cancel",
+      "invalidRange": "End date must be on or after start date."
     }
   },
   "common": {
     "close": "Close",
-    "retry": "Try again",
+    "closeFilters": "Close filters",
+    "openInLab": "Open in Lab",
+    "zoomImage": "Zoom image",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "clearField": "Clear field",
     "remove": "Remove",
     "delete": "Delete",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "retry": "Try again"
   },
   "vault": {
-    "loadError": "Your vault could not be loaded. Please try again.",
     "toast": {
       "deleteSuccessTitle": "Vault item deleted",
       "deleteSuccessMessage": "The item has been removed from the vault.",
@@ -502,7 +537,8 @@
     "page": {
       "subtitle": "Archive & Intel management"
     },
-    "empty": "No media found matching your criteria. Try adjusting your filters or upload some new images."
+    "empty": "No media found matching your criteria. Try adjusting your filters or upload some new images.",
+    "loadError": "Your vault could not be loaded. Please try again."
   },
   "upload": {
     "recents": {
@@ -511,12 +547,11 @@
       "retry": "Try again"
     },
     "errors": {
-      "general": "Upload failed. Please try again.",
+      "general": "One or more files could not be uploaded. Check the file statuses and try again.",
       "unsupportedFile": "Unsupported file type: {{fileName}}.",
       "invalidSize": "{{fileName}} is empty or exceeds the upload size limit."
     },
     "imageModal": {
-      "loadingImage": "Loading image…",
       "range": "RNG: 402m",
       "heading": "HDG: 184°",
       "pitch": "Pitch",
@@ -527,7 +562,8 @@
       "enableSpectral": "ENABLE BIO-SPECTRAL",
       "spectralActive": "SYSTEM: SPECTRAL_ACTIVE",
       "altitude": "ALTITUDE",
-      "terminateLink": "TERMINATE_LINK"
+      "terminateLink": "TERMINATE_LINK",
+      "loadingImage": "Loading image…"
     },
     "page": {
       "title": "Upload & Recents",
@@ -535,7 +571,10 @@
     },
     "toast": {
       "compressionErrorTitle": "Image Compression Failed",
-      "compressionErrorMessage": "Failed to compress {{fileName}}. It will be uploaded without compression."
+      "compressionErrorMessage": "Failed to compress {{fileName}}. It will be uploaded without compression.",
+      "processingErrorTitle": "Media processing failed",
+      "processingErrorFallback": "Processing failed.",
+      "processingErrorAnnouncement": "Media processing failed: {{reason}}"
     },
     "divider": {
       "label": "Recent Uploads"
@@ -551,7 +590,7 @@
       "videoHeading": "Upload a video",
       "videoDescription": "Drag and drop a video file or click to browse.",
       "browseVideo": "Browse video",
-      "videoSupport": "Supported: mp4, webm, ogg"
+      "videoSupport": "Supported: mp4, webm, ogg; maximum size: 1 GB"
     },
     "card": {
       "status": {
@@ -584,6 +623,7 @@
     "uploadCancel": "Cancel Upload",
     "status": {
       "pending": "Pending",
+      "preparing": "Preparing upload...",
       "uploaded": "Uploaded",
       "extracting": "Extracting",
       "processing": "Processing",
@@ -601,32 +641,42 @@
   },
   "lab": {
     "page": {
-      "loadError": "This media could not be loaded. It may have been deleted.",
       "title": "Image lab",
       "subtitle": "View and edit media details",
       "location": "Location",
       "edit_location_manually": "Edit location manually",
-      "location_missing": "No location metadata is available for this media yet."
+      "location_missing": "No location metadata is available for this media yet.",
+      "use_my_location": "Use my location",
+      "locating": "Finding your location...",
+      "load_error": "The media could not be loaded. Please try again.",
+      "not_found": "The media was not found or is not accessible.",
+      "retry": "Try again",
+      "loadError": "This media could not be loaded. It may have been deleted."
+    },
+    "clean": {
+      "success": "Marked clean.",
+      "error": "Could not mark clean. Please try again."
     },
     "form": {
+      "mark_clean": "Mark clean",
+      "mark_all_clean": "Mark all clean",
       "latitudeLabel": "Latitude",
-      "use_my_location": "Use my location",
-      "locating": "Locating…",
       "latitudePlaceholder": "Enter latitude...",
       "longitudeLabel": "Longitude",
       "longitudePlaceholder": "Enter longitude...",
       "altitudeLabel": "Altitude",
       "altitudePlaceholder": "Enter altitude...",
       "save": "Save metadata",
+      "save_detections": "Save detections",
       "reset": "Reset",
       "add_detection": "Add Detection",
       "delete_selected": "Delete",
+      "use_my_location": "Use my location",
+      "locating": "Locating…",
       "detection_actions": "Detection actions",
       "more_actions": "More actions",
-      "save_detections": "Save detections",
       "saving": "Saving…",
-      "cancel_draw": "Cancel drawing",
-      "mark_all_clean": "Mark all clean"
+      "cancel_draw": "Cancel drawing"
     },
     "detections": {
       "confidence": {

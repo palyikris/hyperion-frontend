@@ -1,7 +1,7 @@
 export interface VideoDetectionResponse {
   id: string;
   media_id: string;
-  filename?: string;
+  filename?: string | null;
   lat?: number;
   lng?: number;
   altitude?: number;
@@ -39,7 +39,6 @@ export interface MediaResponse {
   has_trash?: boolean;
   confidence?: number;
   failed_reason?: string;
-  original_media_id?: string;
   detections: Detection[];
 }
 

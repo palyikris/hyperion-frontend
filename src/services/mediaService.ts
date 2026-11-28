@@ -6,6 +6,11 @@ import type {
 } from "../types/lab";
 
 export const mediaService = {
+  markClean: async (mediaId: string, detectionId?: string): Promise<void> => {
+    const path = `/lab/${mediaId}/detections`;
+    await api.delete(detectionId ? `${path}/${detectionId}` : path);
+  },
+
   getMedia: async (mediaId: string): Promise<MediaResponse> => {
     const { data } = await api.get(`/lab/image/${mediaId}`);
     return data;
@@ -19,8 +24,8 @@ export const mediaService = {
   patchMedia: async (
     mediaId: string,
     patchData: MediaPatchRequest,
-  ): Promise<MediaResponse> => {
-    const { data } = await api.patch(`/lab/${mediaId}`, patchData);
-    return data;
+  ): Promise<MediaResponse | VideoDetectionResponse | null> => {
+    const response = await api.patch(`/lab/${mediaId}`, patchData);
+    return response.status === 204 ? null : response.data;
   },
 };

@@ -2,7 +2,6 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../store";
-import { Link } from "react-router-dom";
 
 interface NavProfileProps {
   isOpen: boolean;
@@ -24,20 +23,20 @@ const NavProfile: React.FC<NavProfileProps> = ({ isOpen, onClose }) => {
         />
       </div>
       <div
-        className={`transition-opacity duration-300 overflow-hidden ${
+        className={`min-w-0 transition-opacity duration-300 overflow-hidden ${
           isOpen ? "opacity-100" : "opacity-0 group-hover/sidebar:opacity-100 group-focus-within/sidebar:opacity-100"
         }`}
       >
-        <p className="text-xs font-bold text-hyperion-cream whitespace-nowrap leading-none">
+        <p className="text-xs font-bold text-hyperion-cream truncate leading-normal">
           {name}
         </p>
-        <Link
-          to="/settings"
+        <a
+          href="/settings"
           onClick={onClose}
           className="text-[10px] text-hyperion-sage-mint/70 hover:text-hyperion-sage-mint whitespace-nowrap uppercase tracking-widest mt-1 hover:underline decoration-hyperion-sage-mint/40 hover:decoration-hyperion-sage-mint transition-colors duration-200"
         >
           {t("nav.goToSettings")}
-        </Link>
+        </a>
       </div>
     </div>
   );

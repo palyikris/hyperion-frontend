@@ -6,9 +6,10 @@ import { useZoomPan } from "../../../hooks/lab/useZoomPan";
 
 type ZoomableContainerProps = {
   children: ReactNode;
+  panEnabled?: boolean;
 };
 
-const ZoomableContainer = ({ children }: ZoomableContainerProps) => {
+const ZoomableContainer = ({ children, panEnabled = true }: ZoomableContainerProps) => {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -26,13 +27,12 @@ const ZoomableContainer = ({ children }: ZoomableContainerProps) => {
       if (!containerRef.current || !contentRef.current) return;
 
       const containerRect = containerRef.current.getBoundingClientRect();
-      const contentRect = contentRef.current.getBoundingClientRect();
 
       setDimensions({
         containerWidth: containerRect.width,
         containerHeight: containerRect.height,
-        contentWidth: contentRect.width,
-        contentHeight: contentRect.height,
+        contentWidth: contentRef.current.offsetWidth,
+        contentHeight: contentRef.current.offsetHeight,
       });
     };
 
@@ -50,6 +50,7 @@ const ZoomableContainer = ({ children }: ZoomableContainerProps) => {
   }, []);
 
   const { state, isPanning, handlers, controls } = useZoomPan({
+    panEnabled,
     minScale: 1,
     maxScale: 5,
     scaleSensitivity: 0.002,
@@ -64,12 +65,15 @@ const ZoomableContainer = ({ children }: ZoomableContainerProps) => {
   return (
     <div className="relative">
       {/* Zoom Controls */}
-      <div className="absolute right-3 top-3 z-10 flex flex-col gap-2">
+      <div className="lab-zoom-toolbar relative z-10 flex items-center justify-end gap-2 bg-hyperion-cream/70 p-2">
+        <span className="mr-auto pl-1 text-xs tabular-nums text-hyperion-deep-sea" aria-live="polite">
+          {Math.round(state.scale * 100)}%
+        </span>
         <button
           type="button"
           onClick={controls.zoomIn}
           disabled={state.scale >= 5}
-          className="flex h-8 w-8 items-center justify-center rounded-md border border-hyperion-deep-sea/30 bg-white/90 text-hyperion-deep-sea shadow-md transition-all hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed"
+          className="flex min-h-11 min-w-11 items-center justify-center rounded-md border border-hyperion-deep-sea/30 bg-white/90 text-hyperion-deep-sea shadow-md transition-all hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed"
           title={t("lab.zoom.in", "Zoom in")}
           aria-label={t("lab.zoom.in", "Zoom in")}
         >
@@ -79,7 +83,7 @@ const ZoomableContainer = ({ children }: ZoomableContainerProps) => {
           type="button"
           onClick={controls.zoomOut}
           disabled={state.scale <= 1}
-          className="flex h-8 w-8 items-center justify-center rounded-md border border-hyperion-deep-sea/30 bg-white/90 text-hyperion-deep-sea shadow-md transition-all hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed"
+          className="flex min-h-11 min-w-11 items-center justify-center rounded-md border border-hyperion-deep-sea/30 bg-white/90 text-hyperion-deep-sea shadow-md transition-all hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed"
           title={t("lab.zoom.out", "Zoom out")}
           aria-label={t("lab.zoom.out", "Zoom out")}
         >
@@ -89,7 +93,7 @@ const ZoomableContainer = ({ children }: ZoomableContainerProps) => {
           <button
             type="button"
             onClick={controls.reset}
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-hyperion-deep-sea/30 bg-white/90 text-hyperion-deep-sea shadow-md transition-all hover:bg-white"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-md border border-hyperion-deep-sea/30 bg-white/90 text-hyperion-deep-sea shadow-md transition-all hover:bg-white"
             title={t("lab.zoom.reset", "Reset zoom")}
             aria-label={t("lab.zoom.reset", "Reset zoom")}
           >
@@ -98,20 +102,13 @@ const ZoomableContainer = ({ children }: ZoomableContainerProps) => {
         )}
       </div>
 
-      {/* Zoom indicator */}
-      {isZoomed && (
-        <div className="absolute left-3 top-3 z-10 rounded-md border border-hyperion-deep-sea/30 bg-white/90 px-3 py-1 text-xs font-semibold text-hyperion-deep-sea shadow-md">
-          {Math.round(state.scale * 100)}%
-        </div>
-      )}
-
       {/* Container */}
       <div
         ref={containerRef}
         {...handlers}
         className="relative overflow-hidden"
         style={{
-          cursor: isPanning ? "grabbing" : isZoomed ? "grab" : "default",
+          cursor: !panEnabled ? "default" : isPanning ? "grabbing" : isZoomed ? "grab" : "default",
           touchAction: "none",
           overscrollBehavior: "contain",
         }}

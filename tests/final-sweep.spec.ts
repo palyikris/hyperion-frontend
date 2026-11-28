@@ -45,8 +45,11 @@ test("saving detections preserves an unsaved location draft", async ({ page }) =
   await page.goto("/lab/draft-image");
   await expect(page.locator("#altitude")).toHaveValue("90");
   await page.locator("#altitude").fill("120");
-  await page.getByRole("button", { name: "More actions", exact: true }).click();
-  await page.locator("#mark-all-clean-btn").click();
+  const canvas = page.locator(".konvajs-content canvas").first();
+  await expect(canvas).toBeVisible();
+  const bounds = (await canvas.boundingBox())!;
+  await canvas.click({ position: { x: bounds.width * 0.2, y: bounds.height * 0.2 } });
+  await page.locator("#delete-selected-detection-btn").click();
   const refreshed = page.waitForResponse("**/api/lab/image/draft-image");
   await page.locator("#save-detections-btn").click();
   await refreshed;
@@ -69,7 +72,8 @@ test("cleaning the last detection on a video returns to the vault", async ({ pag
       frame_hf_path: "/avatar.png", created_at: timestamp,
     },
   }));
-  await page.route("**/api/lab/clean-frame", (route) => {
+  await page.route("**/api/lab/parent/detections", (route) => {
+    expect(route.request().method()).toBe("DELETE");
     cleaned = true;
     return route.fulfill({ status: 204 });
   });
@@ -78,9 +82,7 @@ test("cleaning the last detection on a video returns to the vault", async ({ pag
   }));
   await page.goto("/lab/clean-frame");
   await expect(page.locator("#add-detection-btn")).toBeEnabled();
-  await page.getByRole("button", { name: "More actions", exact: true }).click();
   await page.getByRole("button", { name: "Mark all clean", exact: true }).click();
-  await page.locator("#save-detections-btn").click();
   await expect(page).toHaveURL(/\/vault$/);
   await expect(page.getByText("This media could not be loaded.", { exact: false })).toHaveCount(0);
 });

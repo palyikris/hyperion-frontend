@@ -4,14 +4,14 @@ import { LogOut } from "lucide-react";
 
 interface NavLogoutButtonProps {
   isOpen: boolean;
-  onLogout: () => void;
+  onLogout: () => void | Promise<void>;
   disabled?: boolean;
 }
 
 const NavLogoutButton: React.FC<NavLogoutButtonProps> = ({
   isOpen,
   onLogout,
-  disabled,
+  disabled = false,
 }) => {
   const { t } = useTranslation();
 
@@ -20,8 +20,7 @@ const NavLogoutButton: React.FC<NavLogoutButtonProps> = ({
       type="button"
       onClick={onLogout}
       disabled={disabled}
-      aria-label={t("nav.logout")}
-      className="cursor-pointer flex items-center gap-4 p-3 rounded-xl transition-all w-full group/item text-hyperion-soft-sky/60 hover:text-hyperion-sage-mint hover:bg-hyperion-cream/5"
+      className="cursor-pointer flex items-center gap-4 p-3 rounded-xl transition-all w-full group/item text-hyperion-soft-sky/60 hover:text-hyperion-sage-mint hover:bg-hyperion-cream/5 disabled:cursor-wait disabled:opacity-50"
     >
       <LogOut className="min-w-[24px] w-6 h-6 shrink-0" />
       <span

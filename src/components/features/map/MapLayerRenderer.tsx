@@ -74,18 +74,17 @@ const MapLayerRenderer: React.FC<MapLayerRendererProps> = ({
               />
             ) : null;
 
-          const markers = detections.map((det) => {
-            return (
-              <Marker
-                key={det.id}
-                position={[det.lat, det.lng]}
-                icon={createMapIcon("READY", true)}
-                eventHandlers={{
-                  click: () => onMarkerClick(convertVideoDetectionToMapItem(det)),
-                }}
-              />
-            );
-          });
+          const markers = detections.map((det) => (
+            <Marker
+              key={det.id}
+              position={[det.lat, det.lng]}
+              icon={createMapIcon("READY", true)}
+              eventHandlers={{
+                click: () =>
+                  onMarkerClick(convertVideoDetectionToMapItem(det)),
+              }}
+            />
+          ));
           return [polyline, ...markers];
         })}
       </MarkerClusterGroup>
@@ -118,7 +117,11 @@ const MapLayerRenderer: React.FC<MapLayerRendererProps> = ({
               weight: 1,
             }}
           >
-            <Popup>
+            <Popup
+              keepInView
+              autoPanPaddingTopLeft={[16, 96]}
+              autoPanPaddingBottomRight={[16, 72]}
+            >
               <GridPopup cell={cell} />
             </Popup>
           </Rectangle>

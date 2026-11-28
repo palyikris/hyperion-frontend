@@ -1,13 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { Title } from "../components/shared/Title";
 import { useParams } from "react-router-dom";
-import { useGetMedia } from "../hooks/lab/useGetMedia";
-import { useGetVideoMedia } from "./../hooks/lab/useGetVideoMedia";
+import { useGetCombinedMedia } from "../hooks/lab/useGetCombinedMedia";
+import { useIsMutating } from "@tanstack/react-query";
 import LoadingScreen from "../components/shared/LoadingScreen";
 import MiniMap from "../components/features/lab/MiniMap";
 import LocationForm from "../components/features/lab/LocationForm";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LocateFixed } from "lucide-react";
+import { LoaderCircle, MapPinned } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -23,46 +23,41 @@ import type {
 import DetectionsDisplay from "../components/features/lab/DetectionsDisplay";
 import { PageAtmosphere } from "../components/shared/decoration";
 import { Button } from "../components/shared/Button";
+import { toastService } from "../services/toastService";
 
 type CombinedMediaData = MediaResponse | VideoDetectionResponse;
-
-const useGetCombinedMedia = (id?: string) => {
-  const mediaQuery = useGetMedia(id);
-
-  const noMediaFound =
-    (mediaQuery.isSuccess && !mediaQuery.data) || mediaQuery.isError;
-
-  const videoQuery = useGetVideoMedia(id, {
-    enabled: !!id && noMediaFound,
-  });
-
-  const isPending =
-    mediaQuery.isPending || (noMediaFound && videoQuery.isPending);
-  const data =
-    mediaQuery.data || (videoQuery.data as CombinedMediaData | undefined);
-
-  return { data, isPending, retry: async () => {
-    const result = await mediaQuery.refetch();
-    if (!result.data) await videoQuery.refetch();
-  } };
-};
 
 const LabPage = () => {
   const { t } = useTranslation();
   const { id } = useParams();
-  const locationRequestRef = useRef(0);
-  const metadataMediaIdRef = useRef<string | undefined>(undefined);
-  const [locationState, setLocationState] = useState<{
-    mediaId: string; pending: boolean; error?: string;
-  } | null>(null);
-  const currentLocationState = locationState?.mediaId === id ? locationState : null;
+  const { data, isPending, isNotFound, retry } = useGetCombinedMedia(id);
+  if (isPending) return <LoadingScreen />;
+  if (!data || !id) {
+    return <div className="p-8 space-y-4" role="alert">
+      <p>{t(isNotFound ? "lab.page.not_found" : "lab.page.load_error")}</p>
+      <Button text={t("lab.page.retry")} onClick={() => { void retry(); }} />
+    </div>;
+  }
+  return <LabEditor key={id} id={id} data={data} />;
+};
 
-  useEffect(() => () => { locationRequestRef.current += 1; }, [id]);
+const LabEditor = ({ id, data }: { id: string; data: CombinedMediaData }) => {
+  const { t } = useTranslation();
+  const isSaving = useIsMutating({ mutationKey: ["lab", "update", id] }) > 0;
+  const itemType = data
+    ? "detections" in data
+      ? "image"
+      : "video"
+    : "image";
 
-  const { data, isPending, retry } = useGetCombinedMedia(id);
-
-  const updateMediaMutation = useUpdateMedia();
+  const updateMediaMutation = useUpdateMedia(id);
   const metadataSchema = useMemo(() => createLabMetadataSchema(t), [t]);
+  const [locating, setLocating] = useState(false);
+  const locationRequest = useRef<symbol | null>(null);
+
+  useEffect(() => () => {
+    locationRequest.current = null;
+  }, []);
 
   const {
     control,
@@ -75,25 +70,19 @@ const LabPage = () => {
     resolver: zodResolver(metadataSchema),
     mode: "onBlur",
     defaultValues: {
-      lat: data?.lat ?? undefined,
-      lng: data?.lng ?? undefined,
-      altitude: data?.altitude ?? undefined,
+      lat: data?.lat,
+      lng: data?.lng,
+      altitude: data?.altitude,
     },
   });
 
   useEffect(() => {
-    if (!data) {
-      return;
-    }
-
-    const keepDirtyValues = metadataMediaIdRef.current === data.id;
-    metadataMediaIdRef.current = data.id;
     reset({
       lat: data.lat ?? undefined,
       lng: data.lng ?? undefined,
       altitude: data.altitude ?? undefined,
-    }, { keepDirtyValues });
-  }, [data, reset]);
+    }, { keepDirtyValues: true });
+  }, [data.lat, data.lng, data.altitude, reset]);
 
   const draftLat = useWatch({ control, name: "lat" });
   const draftLng = useWatch({ control, name: "lng" });
@@ -110,35 +99,47 @@ const LabPage = () => {
   const mapLongitude = hasDraftCoordinates ? draftLng : data?.lng;
 
   const handleUseMyLocation = () => {
-    if (!id || currentLocationState?.pending) return;
+    if (locationRequest.current || isSaving || isSubmitting) return;
+
     if (!navigator.geolocation) {
-      setLocationState({ mediaId: id, pending: false, error: t("map.geolocation_not_supported") });
+      toastService.error(
+        t("map.geolocation_not_supported", "Geolocation is not supported by your browser."),
+      );
       return;
     }
-    const requestId = ++locationRequestRef.current;
-    setLocationState({ mediaId: id, pending: true });
+
+    const request = Symbol();
+    locationRequest.current = request;
+    setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        if (requestId !== locationRequestRef.current) return;
-        setValue("lat", coords.latitude, { shouldDirty: true, shouldValidate: true });
-        setValue("lng", coords.longitude, { shouldDirty: true, shouldValidate: true });
-        setLocationState({ mediaId: id, pending: false });
+      ({ coords: { latitude, longitude } }) => {
+        if (locationRequest.current !== request) return;
+
+        setValue("lat", latitude, { shouldDirty: true, shouldValidate: true });
+        setValue("lng", longitude, { shouldDirty: true, shouldValidate: true });
+        locationRequest.current = null;
+        setLocating(false);
       },
       () => {
-        if (requestId !== locationRequestRef.current) return;
-        setLocationState({ mediaId: id, pending: false, error: t("map.unable_to_retrieve_location") });
+        if (locationRequest.current !== request) return;
+
+        locationRequest.current = null;
+        setLocating(false);
+        toastService.error(
+          t("map.unable_to_retrieve_location", "Unable to retrieve your location."),
+        );
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
     );
   };
 
   const onSubmit = async (formData: LabMetadataFormData) => {
-    if (!id) {
+    if (isSaving) {
       return;
     }
 
     const patchData: MediaPatchRequest = {
-      item_type: data && "detections" in data ? "image" : "video",
+      item_type: itemType,
     };
 
     if (dirtyFields.lat) {
@@ -156,25 +157,14 @@ const LabPage = () => {
     }
 
     try {
-      await updateMediaMutation.mutateAsync({ mediaId: id, patchData });
-      reset(formData);
+      const saved = await updateMediaMutation.mutateAsync({ mediaId: id, patchData });
+      if (saved) reset({
+        lat: saved.lat ?? undefined, lng: saved.lng ?? undefined, altitude: saved.altitude ?? undefined,
+      });
     } catch {
-      // The mutation shows the error; retain the location draft for retry.
+      // The mutation displays the error; keep the user's draft for retry.
     }
   };
-
-  if (isPending) {
-    return <LoadingScreen />;
-  }
-
-  if (!data) {
-    return (
-      <div role="alert" className="min-h-screen bg-hyperion-cream px-6 pt-24 text-center text-hyperion-deep-sea">
-        <p>{t("lab.page.loadError", "This media could not be loaded. It may have been deleted.")}</p>
-        <Button text={t("common.retry", "Try again")} onClick={() => void retry()} className="mt-4" fullWidth={false} />
-      </div>
-    );
-  }
 
   // --- Normalization Logic for DetectionsDisplay ---
   // Use the 'in' operator to safely narrow the union type.
@@ -192,42 +182,38 @@ const LabPage = () => {
       : [data]
     : [];
 
-  const item_type = data
-    ? "detections" in data
-      ? "image"
-      : "video"
-    : undefined;
-
   return (
-    <div className="relative min-h-screen overflow-hidden bg-hyperion-cream">
+    <div className="lab-page relative min-h-screen overflow-hidden bg-hyperion-cream">
       <PageAtmosphere variant="lab" />
-      <div className="relative mx-auto w-full max-w-7xl px-6 pb-20 pt-12 sm:px-10">
-        <header className="flex flex-col items-start gap-4">
+      <div className="page-shell relative mx-auto w-full max-w-7xl">
+        <header className="flex flex-col items-start gap-2 sm:gap-4">
           <Title text={t("lab.page.title")} size="4xl" />
-          <p className="text-sm uppercase tracking-[0.4em] text-hyperion-slate-grey/70">
+          <p className="page-subtitle text-sm leading-relaxed sm:uppercase sm:tracking-[0.3em] text-hyperion-slate-grey/70">
             {t("lab.page.subtitle")}
           </p>
         </header>
 
-        <div className="mt-12 space-y-10 grid-cols-12 gap-6 sm:grid">
+        <div className="mt-5 grid min-w-0 grid-cols-1 gap-5 sm:mt-8 sm:gap-6">
           <DetectionsDisplay
             key={id}
             mediaId={id}
+            parentMediaId={"media_id" in data ? data.media_id : id}
+            hasMediaDetections={"detections" in data ? data.has_trash || data.detections.length > 0 : true}
             hfPath={displayHfPath}
             detections={displayDetections}
-            item_type={item_type}
+            item_type={itemType}
           />
-          <div className="col-span-12 rounded-lg bg-white/80 p-6 shadow-lg">
-            {/* <h2 className="text-sm font-semibold uppercase tracking-[0.22em] text-hyperion-slate-grey/75">
+          <section className="lab-panel lab-location min-w-0 rounded-2xl border border-hyperion-deep-sea/10 bg-white p-3 sm:p-6 shadow-sm" aria-labelledby="lab-location-title">
+            <h2 id="lab-location-title" className="mb-4 text-base font-bold text-hyperion-deep-sea">
               {t("lab.page.location", "Location")}
-            </h2> */}
-
-            <div className="">
+            </h2>
+            <div>
               {hasCoordinates ? (
                 <MiniMap
                   key={data?.id ?? "unknown"}
                   lat={mapLatitude as number}
                   lng={mapLongitude as number}
+                  disabled={isSaving}
                   onPositionChange={(lat, lng) => {
                     if (lat !== draftLat) {
                       setValue("lat", lat, {
@@ -244,27 +230,36 @@ const LabPage = () => {
                   }}
                 />
               ) : (
-                <div className="rounded-2xl border border-hyperion-fog-grey bg-hyperion-cream/70 p-6 text-sm text-hyperion-slate-grey/80">
-                  <p>{t(
-                    "lab.page.location_missing",
-                    "No location metadata is available for this media yet.",
-                  )}</p>
-                  <Button
-                    text={currentLocationState?.pending ? t("lab.form.locating", "Locating…") : t("lab.form.use_my_location", "Use my location")}
-                    icon={<LocateFixed size={16} />}
+                <div className="flex items-center gap-4">
+                  <div className="min-w-0 flex-1 rounded-2xl border border-hyperion-fog-grey bg-hyperion-cream/70 p-6 text-sm text-hyperion-slate-grey/80">
+                    {t(
+                      "lab.page.location_missing",
+                      "No location metadata is available for this media yet.",
+                    )}
+                  </div>
+                  <button
+                    type="button"
                     onClick={handleUseMyLocation}
-                    disabled={currentLocationState?.pending || isSubmitting || updateMediaMutation.isPending}
-                    aria-busy={currentLocationState?.pending || false}
-                    fullWidth={false}
-                    size="sm"
-                    className="mt-4"
-                  />
-                  {currentLocationState?.error && <p role="alert" className="mt-3 text-hyperion-burnt-orange">{currentLocationState.error}</p>}
+                    disabled={locating || isSaving || isSubmitting}
+                    aria-label={t("lab.page.use_my_location", "Use my location")}
+                    aria-busy={locating}
+                    title={locating
+                      ? t("lab.page.locating", "Finding your location...")
+                      : t("lab.page.use_my_location", "Use my location")}
+                    className="shrink-0 rounded-full bg-hyperion-deep-sea p-3 text-hyperion-cream shadow-lg transition-all hover:bg-hyperion-forest focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hyperion-deep-sea disabled:cursor-wait disabled:opacity-60"
+                    id="use-my-location-btn"
+                  >
+                    {locating
+                      ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      : <MapPinned className="h-5 w-5" aria-hidden="true" />}
+                  </button>
                 </div>
               )}
             </div>
 
-            <div className="my-6 border-t border-hyperion-fog-grey" />
+            <p className="my-4 text-sm text-hyperion-slate-grey">
+              {t("lab.page.edit_location_manually")}
+            </p>
 
             <LocationForm
               id={id}
@@ -274,16 +269,22 @@ const LabPage = () => {
               errors={errors}
               isDirty={isDirty}
               isSubmitting={isSubmitting}
-              isUpdatePending={updateMediaMutation.isPending}
-              onReset={() =>
+              isUpdatePending={isSaving || updateMediaMutation.isPending}
+              onReset={() => {
+                locationRequest.current = null;
+                setLocating(false);
+                // Clear optional inputs before reset discards their registered refs.
+                setValue("lat", data.lat);
+                setValue("lng", data.lng);
+                setValue("altitude", data.altitude);
                 reset({
-                  lat: data?.lat ?? undefined,
-                  lng: data?.lng ?? undefined,
-                  altitude: data?.altitude ?? undefined,
-                })
-              }
+                  lat: data?.lat,
+                  lng: data?.lng,
+                  altitude: data?.altitude,
+                });
+              }}
             />
-          </div>
+          </section>
         </div>
       </div>
     </div>

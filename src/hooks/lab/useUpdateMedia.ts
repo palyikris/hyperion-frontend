@@ -3,14 +3,12 @@ import { mediaService } from "../../services/mediaService";
 import type { MediaPatchRequest } from "../../types/lab";
 import { toastService } from "../../services/toastService";
 import i18n from "i18next";
-import { invalidateMediaQueries } from "../../utils/invalidateMediaQueries";
-import { useNavigate } from "react-router-dom";
 
-export const useUpdateMedia = () => {
+export const useUpdateMedia = (mediaId?: string) => {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
 
   return useMutation({
+    mutationKey: ["lab", "update", mediaId],
     mutationFn: ({
       mediaId,
       patchData,
@@ -18,12 +16,25 @@ export const useUpdateMedia = () => {
       mediaId: string;
       patchData: MediaPatchRequest;
     }) => mediaService.patchMedia(mediaId, patchData),
-    onSuccess: (data, { patchData }) => {
-      toastService.success(i18n.t("media.toast.updateSuccess"));
-      if (!data && patchData.item_type === "video" && patchData.detections?.length === 0) {
-        navigate("/vault", { replace: true });
+    onSuccess: async (data, variables) => {
+      const detailKey = [variables.patchData.item_type === "image" ? "media" : "video", variables.mediaId];
+      await queryClient.cancelQueries({ queryKey: detailKey });
+      if (data) queryClient.setQueryData(detailKey, data);
+      const updates = [
+        queryClient.invalidateQueries({ queryKey: ["media", variables.mediaId] }),
+        queryClient.invalidateQueries({ queryKey: ["video", variables.mediaId] }),
+      ];
+      for (const queryKey of [
+        ["vault"],
+        ["upload", "recent-gallery"],
+        ["map-data"],
+        ["map-logs"],
+        ["stats"],
+      ]) {
+        updates.push(queryClient.invalidateQueries({ queryKey }));
       }
-      return invalidateMediaQueries(queryClient);
+      await Promise.all(updates);
+      toastService.success(i18n.t("media.toast.updateSuccess"));
     },
     onError: () => {
       toastService.error(i18n.t("media.toast.updateError"));

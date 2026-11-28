@@ -14,6 +14,10 @@ export class VaultPage extends BasePage {
   private readonly galleryImageCards: Locator;
   private readonly galleryVideoCards: Locator;
 
+  // Actions
+  private readonly deleteAllButton: Locator;
+  private readonly confirmDeleteButton: Locator;
+
   constructor(page: Page) {
     super(page);
     this.searchInput = page.locator("#vault-search");
@@ -26,10 +30,21 @@ export class VaultPage extends BasePage {
     this.galleryImageCards = page.locator("#image-items > div");
     this.galleryVideoCards = page.locator("#video-items > div");
 
+    this.deleteAllButton = page.locator("#delete-all-button");
+    this.confirmDeleteButton = page.locator("#confirm-button");
   }
 
   async goto() {
     await this.navigate("/vault");
+    await this.searchInput.waitFor({ state: "visible" });
+  }
+
+  async deleteAllVaultItems() {
+    await this.deleteAll();
+  }
+
+  async deleteAllIfPresent() {
+    if (await this.deleteAllButton.isVisible()) await this.deleteAll();
   }
 
   async goToPageNumber(pageNumber: number) {
@@ -113,32 +128,42 @@ export class VaultPage extends BasePage {
     );
   }
 
+  async waitForDeleteAllResponse() {
+    await this.waitForResponse(
+      (response) =>
+        response.url().includes("/api/vault/all") &&
+        response.status() === 200 &&
+        response.request().method() === "DELETE",
+    );
+  }
+
+  async deleteAll() {
+    await this.deleteAllButton.click();
+    await this.page.waitForSelector("#confirm-button", { state: "visible" });
+    await Promise.all([
+      this.waitForDeleteAllResponse(),
+      this.confirmDeleteButton.click(),
+    ]);
+  }
+
   async searchForItem(searchTerm: string) {
     await this.searchInput.fill(searchTerm);
-    await Promise.all([
-      this.waitForGalleryResponse(),
-      this.applyFiltersButton.click(),
-    ]);
+    await this.applyFiltersButton.click();
   }
 
   async selectStatusFilter(status: string) {
     await this.statusSelect.selectOption(status);
-    await Promise.all([
-      this.waitForGalleryResponse(),
-      this.applyFiltersButton.click(),
-    ]);
+    await this.applyFiltersButton.click();
   }
 
   async selectSortOption(sortOption: string) {
     await this.sortSelect.selectOption(sortOption);
     await this.applyFiltersButton.click();
-    await this.waitForGalleryResponse();
   }
 
   async selectPageSize(pageSize: string) {
     await this.pageSizeSelect.selectOption(pageSize);
     await this.applyFiltersButton.click();
-    await this.waitForGalleryResponse();
   }
 
   async getFirstImageCardId() {

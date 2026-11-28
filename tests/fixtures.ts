@@ -27,7 +27,7 @@ export function galleryItem(filename: string, id = filename) {
 }
 
 function readForm(request: Request) {
-  return new Response(request.postDataBuffer(), {
+  return new Response(new Uint8Array(request.postDataBuffer()!), {
     headers: { "content-type": request.headers()["content-type"] },
   }).formData();
 }

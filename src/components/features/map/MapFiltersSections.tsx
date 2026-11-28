@@ -5,7 +5,6 @@ import { Filter, Navigation, Maximize, X, RefreshCcw } from "lucide-react";
 
 import { Title } from "../../shared/Title";
 import { Button } from "../../shared/Button";
-import { Slider } from "../../shared/Slider";
 
 type ViewMode = "markers" | "heatmap" | "grid";
 
@@ -35,11 +34,12 @@ export const FilterPanelHeader: React.FC = () => {
   const { t } = useTranslation();
 
   return (
-    <div className="flex items-center gap-3 pb-2 border-b border-hyperion-fog-grey/50">
+    <div className="flex min-h-9 min-w-0 items-center gap-3 pr-12">
       <span className="inline-flex items-center justify-center bg-hyperion-deep-sea/10 rounded-xl p-2">
         <Filter size={18} className="text-hyperion-deep-sea" />
       </span>
       <Title
+        as="h2"
         text={t("map.filters.spatial", "Spatial Filters")}
         colorFrom="hyperion-forest"
         colorVia="hyperion-deep-sea"
@@ -119,14 +119,17 @@ export const DetectionQualitySection: React.FC<DetectionQualitySectionProps> = (
 
   return (
     <div className="space-y-3">
-      <label htmlFor="confidence-filter-input" className="text-[10px] font-black text-hyperion-slate-grey uppercase tracking-[0.2em]">
+      <label htmlFor="confidence-filter-input" className="text-xs font-bold text-hyperion-slate-grey">
         {t("map.filters.detection_quality", "Detection Quality")}
       </label>
-      <Slider
-        id="confidence-filter-input"
+      <input
+        type="range"
+        className="w-full h-6 cursor-pointer accent-hyperion-deep-sea"
+        min="0"
+        max="100"
         value={minConfidenceValue}
-        aria-valuetext={`${minConfidenceValue}%`}
-        onValueChange={onChange}
+        onChange={(event) => onChange(Number(event.target.value))}
+        id="confidence-filter-input"
       />
       <div className="flex justify-between text-[10px] font-bold text-hyperion-deep-sea px-1">
         <span>{t("map.filters.zero_percent", "0%")}</span>
@@ -148,15 +151,13 @@ export const StatusFilterSection: React.FC<StatusFilterSectionProps> = ({
 
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-center gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
         <Button
           text={t("map.filters.has_trash", "HAS TRASH")}
           onClick={() => onHasTrashChange(true)}
           type="button"
           theme="danger"
-          size="sm"
-          aria-pressed={effectiveHasTrashValue === true}
-          className={`px-2 text-xs transition-all ${
+          className={`px-4 text-xs w-full transition-all ${
             effectiveHasTrashValue === true
               ? "ring-2 ring-hyperion-muted-gold/90"
               : "opacity-70"
@@ -168,9 +169,7 @@ export const StatusFilterSection: React.FC<StatusFilterSectionProps> = ({
           onClick={() => onHasTrashChange(false)}
           type="button"
           theme="info"
-          size="sm"
-          aria-pressed={effectiveHasTrashValue === false}
-          className={`px-2 text-xs transition-all ${
+          className={`px-4 text-xs w-full transition-all ${
             effectiveHasTrashValue === false
               ? "ring-2 ring-hyperion-deep-sea/50"
               : "opacity-70"
@@ -183,7 +182,7 @@ export const StatusFilterSection: React.FC<StatusFilterSectionProps> = ({
           disabled={isGridMode}
           aria-label={t("map.filters.clear_status", "Clear status filter")}
           title={t("map.filters.clear_status", "Clear status filter")}
-          className={`h-11 w-11 rounded-xl border flex items-center justify-center transition-all ${
+          className={`min-h-11 min-w-11 shrink-0 rounded-xl border flex items-center justify-center transition-all ${
             effectiveHasTrashValue === undefined
               ? "bg-hyperion-deep-sea text-hyperion-cream border-hyperion-deep-sea"
               : "bg-hyperion-cream text-hyperion-deep-sea border-hyperion-fog-grey hover:bg-hyperion-fog-grey/50"
@@ -220,6 +219,7 @@ export const ViewModeSection: React.FC<ViewModeSectionProps> = ({
         <button
           type="button"
           onClick={() => onViewModeChange("markers")}
+          aria-pressed={viewMode === "markers"}
           className={`rounded-xl px-3 py-2 text-[10px] font-bold tracking-wider border transition-all ${
             viewMode === "markers"
               ? "bg-hyperion-deep-sea text-hyperion-cream border-hyperion-deep-sea"
@@ -231,6 +231,7 @@ export const ViewModeSection: React.FC<ViewModeSectionProps> = ({
         <button
           type="button"
           onClick={() => onViewModeChange("heatmap")}
+          aria-pressed={viewMode === "heatmap"}
           className={`rounded-xl px-3 py-2 text-[10px] font-bold tracking-wider border transition-all ${
             viewMode === "heatmap"
               ? "bg-hyperion-deep-sea text-hyperion-cream border-hyperion-deep-sea"
@@ -242,6 +243,7 @@ export const ViewModeSection: React.FC<ViewModeSectionProps> = ({
         <button
           type="button"
           onClick={() => onViewModeChange("grid")}
+          aria-pressed={viewMode === "grid"}
           className={`rounded-xl px-3 py-2 text-[10px] font-bold tracking-wider border transition-all ${
             viewMode === "grid"
               ? "bg-hyperion-deep-sea text-hyperion-cream border-hyperion-deep-sea"

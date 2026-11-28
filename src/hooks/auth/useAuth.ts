@@ -12,6 +12,14 @@ export const useAuth = () => {
   const queryClient = useQueryClient();
   const dispatch = useDispatch();
 
+  const clearSessionData = async () => {
+    // Cancel first so a late response cannot restore the previous user's data.
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    dispatch(clearUser());
+    localStorage.removeItem("user");
+  };
+
   // Signup Hook
   const signupMutation = useMutation({
     mutationFn: authService.signup,
@@ -20,7 +28,9 @@ export const useAuth = () => {
         t("auth.toast.signupSuccessTitle"),
         t("auth.toast.signupSuccessMessage"),
       );
-      navigate("/login", { replace: true });
+      setTimeout(() => {
+        navigate("/login");
+      }, 2000);
     },
     onError: (err) => {
       toastService.error(
@@ -34,12 +44,11 @@ export const useAuth = () => {
   // Login Hook
   const loginMutation = useMutation({
     mutationFn: authService.login,
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
+      await clearSessionData();
       if (data && data.user) {
-        queryClient.clear();
-        queryClient.setQueryData(["authUser"], data.user);
         dispatch(setUser(data.user));
-        localStorage.setItem("user", JSON.stringify(data.user));
+        queryClient.setQueryData(["authUser"], data.user);
       }
       toastService.success(
         t("auth.toast.loginSuccessTitle"),
@@ -58,14 +67,14 @@ export const useAuth = () => {
 
   const logoutMutation = useMutation({
     mutationFn: authService.logout,
-    onSuccess: () => {
+    onSuccess: async () => {
+      await clearSessionData();
+      // Keep a signed-out result so Back cannot reuse the previous identity.
+      queryClient.setQueryData(["authUser"], null);
       toastService.success(
         t("auth.toast.logoutSuccessTitle"),
         t("auth.toast.logoutSuccessMessage"),
       );
-      dispatch(clearUser());
-      localStorage.removeItem("user");
-      queryClient.clear();
       navigate("/login", { replace: true });
     },
     onError: (err) => {

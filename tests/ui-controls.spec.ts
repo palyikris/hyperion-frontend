@@ -16,6 +16,11 @@ async function mockLab(page: Page) {
   };
   await page.route("**/huggingface.co/**", (route) => route.fulfill({ path: fixtureImage }));
   await page.route("**/api/lab/image/ui-image", (route) => route.fulfill({ json: media }));
+  await page.route("**/api/lab/ui-image/detections", (route) => {
+    expect(route.request().method()).toBe("DELETE");
+    media = { ...media, detections: [], has_trash: false };
+    return route.fulfill({ status: 204 });
+  });
   await page.route("**/api/lab/ui-image", (route) => {
     const patch = route.request().postDataJSON() as MediaPatchRequest;
     media = {
@@ -36,7 +41,7 @@ async function expectWithinViewport(page: Page, locator: Locator) {
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
 }
 
-test("lab slider filters with the keyboard and action menu resets and saves bulk edits", async ({ page }, testInfo) => {
+test("lab slider filters with the keyboard and direct actions reset drafts and clean detections", async ({ page }, testInfo) => {
   await mockLab(page);
   const slider = page.getByRole("slider", { name: "Min confidence" });
   await slider.focus();
@@ -47,41 +52,33 @@ test("lab slider filters with the keyboard and action menu resets and saves bulk
   await slider.press("ArrowRight");
   await expect(slider).toHaveValue("5");
   await expect(page.getByText("2 / 2 detections")).toBeVisible();
-  await expect(page.getByText("Edit location manually", { exact: true })).toHaveCount(0);
-
-  const more = page.getByRole("button", { name: "More actions" });
-  await more.click();
-  await expect(more).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("button", { name: "Mark all clean" })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(more).toBeFocused();
-  await expect(more).toHaveAttribute("aria-expanded", "false");
-
-  await more.click();
-  await page.getByRole("button", { name: "Mark all clean" }).click();
-  await expect(page.getByText("0 / 0 detections")).toBeVisible();
-  await more.click();
+  const canvas = page.locator(".konvajs-content canvas").first();
+  await expect(canvas).toBeVisible();
+  const bounds = (await canvas.boundingBox())!;
+  await canvas.click({ position: { x: bounds.width * 0.2, y: bounds.height * 0.2 } });
+  await page.locator("#delete-selected-detection-btn").click();
+  await expect(page.getByText("1 / 1 detections")).toBeVisible();
   await page.locator("#reset-detections-btn").click();
   await expect(page.getByText("2 / 2 detections")).toBeVisible();
   await expect(page.locator("#save-detections-btn")).toBeDisabled();
 
-  await more.click();
+  const cleanup = page.waitForRequest((request) => request.method() === "DELETE" && request.url().endsWith("/api/lab/ui-image/detections"));
   await page.getByRole("button", { name: "Mark all clean" }).click();
-  const patch = page.waitForRequest((request) => request.method() === "PATCH" && request.url().endsWith("/api/lab/ui-image"));
-  await page.getByRole("button", { name: "Save detections" }).click();
-  expect((await patch).postDataJSON()).toEqual({ item_type: "image", detections: [] });
+  await cleanup;
+  await expect(page.getByText("0 / 0 detections")).toBeVisible();
   await expect(page.locator("#save-detections-btn")).toBeDisabled();
-  await page.getByRole("group", { name: "Detection actions", exact: true }).screenshot({ path: testInfo.outputPath("desktop-action-bar.png") });
+  await page.locator(".lab-actions").first().screenshot({ path: testInfo.outputPath("desktop-action-bar.png") });
 });
 
-test("mobile lab keeps controls and expanded actions in the viewport", async ({ page }, testInfo) => {
+test("mobile lab keeps controls and direct actions in the viewport", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await mockLab(page);
-  const actions = page.getByRole("group", { name: "Detection actions", exact: true });
+  const actions = page.locator(".lab-actions").first();
   await expectWithinViewport(page, actions);
   await expectWithinViewport(page, page.getByLabel("Latitude", { exact: true }));
-  await page.getByRole("button", { name: "More actions" }).click();
-  await expectWithinViewport(page, page.getByRole("group", { name: "More actions", exact: true }));
+  for (const button of await actions.getByRole("button").all()) {
+    await expectWithinViewport(page, button);
+  }
   await actions.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("mobile-lab.png") });
 });

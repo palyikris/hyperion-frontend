@@ -1,5 +1,4 @@
-import { useEffect, useState, useRef } from "react";
-import axios from "axios";
+import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollReveal } from "../../shared/animation/ScrollReveal";
 import { MorphBox } from "../../shared/animation/MorphBox";
@@ -8,6 +7,9 @@ import { useUploadVideoChunked } from "../../../hooks/upload/useUploadVideoChunk
 import { toastService } from "../../../services/toastService";
 import { Button } from "../../shared/Button";
 import { UploadIcon, XIcon } from "lucide-react";
+import type { FileUploadProgress, FileUploadStatus } from "../../../types/upload";
+import { getVideoContentType, isVideoFile } from "../../../utils/fileTypes";
+import axios from "axios";
 
 type UploadDropZoneProps = {
   onFilesSelected?: (files: File[]) => void;
@@ -24,7 +26,7 @@ type UploadDropZoneProps = {
 type FileUploadState = {
   file: File;
   progress: number;
-  status: "pending" | "uploading" | "completed" | "error";
+  status: FileUploadStatus;
   error?: string;
 };
 
@@ -37,7 +39,7 @@ const UploadDropZone = ({
   browseText,
   fileSupportText,
   disabled = false,
-  maxFileSize = accept.includes("video/") ? undefined : 50 * 1024 * 1024,
+  maxFileSize = 50 * 1024 * 1024,
 }: UploadDropZoneProps) => {
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -47,47 +49,45 @@ const UploadDropZone = ({
   const uploadMutation = useUploadFiles();
   const uploadVideoMutation = useUploadVideoChunked();
   const abortControllerRef = useRef<AbortController | null>(null);
-  const resetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const successTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => () => {
+    clearTimeout(successTimeoutRef.current);
     abortControllerRef.current?.abort();
     abortControllerRef.current = null;
-    if (resetTimeoutRef.current) clearTimeout(resetTimeoutRef.current);
   }, []);
 
   const selectFiles = (files: File[]) => {
     if (disabled || isUploading || abortControllerRef.current) return;
-
     const acceptedTypes = accept.toLowerCase().split(",").map((type) => type.trim());
     const validFiles = files.filter((file) => {
       const matchesType = acceptedTypes.some((type) =>
         type.startsWith(".")
           ? file.name.toLowerCase().endsWith(type)
           : type.endsWith("/*")
-            ? file.type.toLowerCase().startsWith(type.slice(0, -1))
-            : file.type.toLowerCase() === type,
+            ? getVideoContentType(file).toLowerCase().startsWith(type.slice(0, -1))
+            : getVideoContentType(file).toLowerCase() === type,
       );
       if (!matchesType) {
         toastService.error(t("upload.errors.unsupportedFile", { fileName: file.name }));
         return false;
       }
-      if (file.size === 0 || (maxFileSize !== undefined && file.size > maxFileSize)) {
+      if (file.size === 0 || file.size > maxFileSize) {
         toastService.error(t("upload.errors.invalidSize", { fileName: file.name }));
         return false;
       }
       return true;
     });
-    if (validFiles.length === 0) return;
-
+    if (!validFiles.length) return;
     const nextFiles = multiple ? [...selectedFiles, ...validFiles] : [validFiles[0]];
     setSelectedFiles(nextFiles);
-    setUploadStates([]);
+    if (!multiple) setUploadStates([]);
     onFilesSelected?.(nextFiles);
   };
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
-    if (disabled || isUploading) return;
+    if (isUploading || disabled || abortControllerRef.current) return;
     setIsDragging(true);
   };
 
@@ -107,7 +107,7 @@ const UploadDropZone = ({
   };
 
   const removeFile = (index: number) => {
-    if (disabled || isUploading || abortControllerRef.current) return;
+    if (isUploading || disabled || abortControllerRef.current) return;
     const updatedFiles = selectedFiles.filter((_, i) => i !== index);
     setSelectedFiles(updatedFiles);
     onFilesSelected?.(updatedFiles);
@@ -115,63 +115,71 @@ const UploadDropZone = ({
   };
 
   const handleCancelUpload = () => {
-    if (resetTimeoutRef.current) clearTimeout(resetTimeoutRef.current);
+    clearTimeout(successTimeoutRef.current);
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
     setIsUploading(false);
-    setUploadStates([]);
+    setUploadStates((states) => states.map((state) => state.status === "completed"
+      ? state : { ...state, status: "cancelled" }));
     toastService.error(t("upload.status.cancelled"));
   };
 
   const handleUpload = async () => {
-    if (selectedFiles.length === 0 || disabled || isUploading || abortControllerRef.current) return;
+    if (selectedFiles.length === 0 || isUploading || disabled || abortControllerRef.current) return;
+    const fileIndexes = selectedFiles.flatMap((_, index) =>
+      uploadStates[index]?.status === "completed" ? [] : [index]);
+    if (!fileIndexes.length) return;
+    const files = fileIndexes.map((index) => selectedFiles[index]);
 
     setIsUploading(true);
     const controller = new AbortController();
     abortControllerRef.current = controller;
-    const isCurrentUpload = () =>
-      abortControllerRef.current === controller && !controller.signal.aborted;
 
     setUploadStates(
-      selectedFiles.map((file) => ({ file, progress: 0, status: "pending" })),
+      selectedFiles.map((file, index) => uploadStates[index]?.status === "completed"
+        ? uploadStates[index] : { file, progress: 0, status: "pending" }),
     );
 
     const isSingleVideo =
-      selectedFiles.length === 1 && selectedFiles[0].type.startsWith("video/");
+      files.length === 1 && isVideoFile(files[0]);
 
-    // Common progress handler
-    const handleProgress = (progress: number) => {
-      if (!isCurrentUpload()) return;
+    const handleFileProgress = (update: FileUploadProgress) => {
+      if (abortControllerRef.current !== controller || controller.signal.aborted) return;
+      const fileIndex = fileIndexes[update.index];
       setUploadStates((prevStates) =>
-        prevStates.map((state) => ({
-          ...state,
-          progress,
-          status: "uploading",
-        })),
+        prevStates.map((state, index) => index === fileIndex ? { ...state, ...update } : state),
       );
     };
 
     // Common success handler
     const handleSuccess = () => {
-      if (!isCurrentUpload()) return;
-      setUploadStates((prevStates) =>
-        prevStates.map((state) => ({
-          ...state,
-          status: "completed",
-          progress: 100,
-        })),
-      );
-      resetTimeoutRef.current = setTimeout(() => {
-        if (!isCurrentUpload()) return;
+      if (abortControllerRef.current !== controller || controller.signal.aborted) return;
+      if (isSingleVideo) handleFileProgress({ index: 0, progress: 100, status: "completed" });
+      successTimeoutRef.current = setTimeout(() => {
+        if (abortControllerRef.current !== controller) return;
         setSelectedFiles([]);
         onFilesSelected?.([]);
         setUploadStates([]);
         setIsUploading(false);
         abortControllerRef.current = null;
-        resetTimeoutRef.current = null;
       }, 1500);
+    };
+
+    // Common error handler
+    const handleError = (error: unknown) => {
+      if (abortControllerRef.current !== controller) return;
+      if (isSingleVideo) {
+        setUploadStates((states) => states.map((state, index) => index === fileIndexes[0]
+          ? {
+            ...state,
+            status: axios.isCancel(error) ? "cancelled" : "error",
+            error: error instanceof Error ? error.message : t("upload.errors.general"),
+          } : state));
+      }
+      setIsUploading(false);
+      abortControllerRef.current = null;
     };
 
     try {
@@ -179,41 +187,36 @@ const UploadDropZone = ({
         // Video upload (chunked)
         await uploadVideoMutation.mutateAsync(
           {
-            file: selectedFiles[0],
+            file: files[0],
             signal: controller.signal,
-            onProgress: handleProgress,
+            onProgress: (progress) => handleFileProgress({ index: 0, progress, status: "uploading" }),
           },
         );
       } else {
         // Image/files upload
         await uploadMutation.mutateAsync(
           {
-            files: selectedFiles,
+            files,
             signal: controller.signal,
-            onProgress: handleProgress,
+            onProgress: handleFileProgress,
           },
         );
       }
       handleSuccess();
     } catch (error) {
-      if (!isCurrentUpload() || axios.isCancel(error)) return;
-      const detail = axios.isAxiosError(error) ? error.response?.data?.detail : undefined;
-      const message = typeof detail === "string"
-        ? detail
-        : t("upload.errors.general");
-      setUploadStates((states) => states.map((state) => ({
-        ...state, status: "error", error: message,
-      })));
-      setIsUploading(false);
-      abortControllerRef.current = null;
-      toastService.error(message);
+      if (abortControllerRef.current !== controller) return;
+      handleError(error);
+      if (!axios.isCancel(error) && !controller.signal.aborted) {
+        console.error("Upload error:", error);
+        toastService.error(t("upload.errors.general"));
+      }
     }
   };
 
   return (
     <section className="relative">
       <ScrollReveal
-        className="flex flex-col items-center justify-center py-16 px-8 bg-white border border-hyperion-fog-grey shadow-sm relative overflow-hidden"
+        className="flex flex-col items-center justify-center py-8 px-4 sm:py-12 sm:px-6 bg-white border border-hyperion-fog-grey shadow-sm relative overflow-hidden"
         style={{
           borderRadius: "68px 44px 30px 48px / 40px 28px 46px 32px",
         }}
@@ -233,7 +236,7 @@ const UploadDropZone = ({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`amorphous-border px-20 flex flex-col items-center justify-center cursor-pointer group transition-all duration-500 p-6 rounded-xl ${
+          className={`amorphous-border min-w-0 w-full px-4 sm:px-6 flex flex-col items-center justify-center cursor-pointer group transition-all duration-500 p-6 rounded-xl ${
             isDragging
               ? "border-hyperion-forest bg-hyperion-cool-aqua/10"
               : "hover:border-hyperion-forest hover:bg-hyperion-cool-aqua/5"
@@ -257,7 +260,7 @@ const UploadDropZone = ({
                 />
               </svg>
             </div>
-            <h3 className="text-xl font-semibold mb-2 text-hyperion-forest">
+            <h3 className="text-center text-lg sm:text-xl font-semibold mb-2 text-hyperion-forest">
               {label || t("upload.dropzone.heading")}
             </h3>
             <p className="text-hyperion-slate-grey/70 text-center max-w-xs px-4">
@@ -266,7 +269,7 @@ const UploadDropZone = ({
                 {browseText || t("upload.dropzone.browseFiles")}
               </span>
             </p>
-            <p className="text-xs text-hyperion-slate-grey/50 mt-4 uppercase tracking-widest">
+            <p className="text-center text-xs text-hyperion-slate-grey/50 mt-4 uppercase tracking-widest">
               {fileSupportText || t("upload.dropzone.fileSupport")}
             </p>
 
@@ -293,13 +296,13 @@ const UploadDropZone = ({
             }}
             id={multiple ? "selected-images-section" : "selected-video-section"}
           >
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between mb-4">
               <h3 className="text-lg font-semibold text-hyperion-forest">
                 {t("upload.selectedFiles.heading", {
                   count: selectedFiles.length,
                 })}
               </h3>
-              {isUploading && !uploadStates.every((state) => state.status === "completed") ? (
+              {isUploading ? (
                 <Button
                   fullWidth={false}
                   size="sm"
@@ -313,19 +316,24 @@ const UploadDropZone = ({
                   fullWidth={false}
                   size="sm"
                   onClick={handleUpload}
-                  disabled={disabled || isUploading}
                   text={t("nav.main.upload")}
+                  disabled={disabled}
                   icon={<UploadIcon className="w-4 h-4" />}
                   className="px-6"
                 ></Button>
               )}
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="upload-file-grid grid gap-4">
               {selectedFiles.map((file, index) => {
                 const uploadState = uploadStates[index];
                 const isCompleted = uploadState?.status === "completed";
                 const isError = uploadState?.status === "error";
                 const isFileUploading = uploadState?.status === "uploading";
+                const statusText = isCompleted ? t("upload.status.uploaded")
+                  : isError ? t("upload.status.failed")
+                    : uploadState?.status === "cancelled" ? t("upload.status.cancelled")
+                      : uploadState?.status === "preparing" || uploadState?.status === "pending"
+                        ? t("upload.status.preparing") : `${uploadState?.progress || 0}%`;
 
                 return (
                   <ScrollReveal
@@ -342,11 +350,11 @@ const UploadDropZone = ({
                           {(file.size / 1024 / 1024).toFixed(2)} MB
                         </p>
                       </div>
-                      {!isUploading && !isCompleted && (
+                      {!isFileUploading && !isCompleted && (
                         <button
                           type="button"
-                          disabled={disabled}
                           onClick={() => removeFile(index)}
+                          disabled={isUploading || disabled}
                           className="ml-3 shrink-0 p-2 text-hyperion-slate-grey/50 hover:text-hyperion-burnt-orange hover:bg-hyperion-burnt-orange/10 rounded-lg transition-colors"
                           title={t("common.remove", "Remove")}
                         >
@@ -368,7 +376,7 @@ const UploadDropZone = ({
                     </div>
 
                     {/* Progress Bar */}
-                    {(isFileUploading || isCompleted || isError) && (
+                    {uploadState && (
                       <div className="space-y-2">
                         <div className="w-full h-2 bg-hyperion-fog-grey rounded-full overflow-hidden">
                           <div
@@ -382,15 +390,17 @@ const UploadDropZone = ({
                             style={{
                               width: `${uploadState?.progress || 0}%`,
                             }}
+                            role="progressbar"
+                            aria-label={file.name}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={uploadState.progress}
+                            aria-valuetext={statusText}
                           ></div>
                         </div>
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-medium text-hyperion-slate-grey">
-                            {isCompleted
-                              ? t("upload.status.uploaded")
-                              : isError
-                                ? t("upload.status.failed")
-                                : `${uploadState?.progress || 0}%`}
+                            {statusText}
                           </span>
                           {isCompleted && (
                             <svg

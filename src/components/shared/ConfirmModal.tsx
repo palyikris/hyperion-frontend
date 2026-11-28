@@ -1,9 +1,6 @@
 import React, { type ReactNode } from "react";
 import { X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { createPortal } from "react-dom";
-import { useDialogFocus } from "../../hooks/useDialogFocus";
-import { useTranslation } from "react-i18next";
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -15,6 +12,8 @@ interface ConfirmModalProps {
   confirmText?: string;
   cancelText?: string;
   isDangerous?: boolean;
+  children?: ReactNode;
+  confirmDisabled?: boolean;
   isPending?: boolean;
 }
 
@@ -28,25 +27,52 @@ const ConfirmModal = ({
   confirmText = "Confirm",
   cancelText = "Cancel",
   isDangerous = false,
-  isPending = false,
+  children,
+  confirmDisabled = false,
+  isPending,
 }: ConfirmModalProps) => {
-  const { t } = useTranslation();
+  const [loading, setLoading] = React.useState(false);
   const panel = React.useRef<HTMLDivElement>(null);
   const titleId = React.useId();
   const descriptionId = React.useId();
-  useDialogFocus(isOpen, panel, onClose);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setLoading(false);
+    }
+  }, [isOpen]);
+
+  React.useEffect(() => {
+    if (isPending) panel.current?.focus();
+  }, [isPending]);
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusTarget = panel.current?.querySelector<HTMLElement>("input:not([disabled]), button[aria-haspopup='dialog']:not([disabled])")
+      ?? panel.current?.querySelector<HTMLElement>("button:not([disabled])");
+    focusTarget?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
+  }, [isOpen]);
+
+  const close = () => { if (!isPending) onClose(); };
 
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
-      onClose();
+      close();
     }
   };
 
-  return createPortal(
+  return (
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed inset-0 bg-black/40 flex items-center justify-center z-[200000] overflow-y-auto overscroll-contain p-4"
+          className="fixed inset-0 bg-black/40 flex items-center justify-center z-4000"
           onClick={handleBackdropClick}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -55,12 +81,36 @@ const ConfirmModal = ({
         >
           <motion.div
             ref={panel}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
             aria-describedby={descriptionId}
-            tabIndex={-1}
-            className="relative bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 max-h-full overflow-y-auto"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.stopPropagation();
+                close();
+              }
+              if (event.key !== "Tab") return;
+              const elements = panel.current?.querySelectorAll<HTMLElement>(
+                "input:not([disabled]), button:not([disabled]):not([tabindex='-1']), [tabindex='0']",
+              );
+              if (!elements?.length) {
+                event.preventDefault();
+                panel.current?.focus();
+                return;
+              }
+              const first = elements[0];
+              const last = elements[elements.length - 1];
+              if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+              }
+            }}
+            className="relative bg-white rounded-3xl shadow-2xl max-w-md max-h-[calc(100dvh-2rem)] w-full mx-4 p-6 sm:p-8 overflow-y-auto"
             style={{
               borderRadius: "36px 64px 40px 72px / 52px 34px 60px 44px",
             }}
@@ -82,9 +132,10 @@ const ConfirmModal = ({
             {/* Close button */}
             <motion.button
               type="button"
-              onClick={onClose}
+              onClick={close}
+              disabled={isPending}
               className="absolute top-4 right-4 p-2 hover:bg-hyperion-fog-grey/20 rounded-full transition-colors"
-              aria-label={t("common.close", "Close")}
+              aria-label="Close modal"
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.95 }}
             >
@@ -131,7 +182,7 @@ const ConfirmModal = ({
               )}
 
               <motion.div
-                className="space-y-3"
+                className="space-y-3 [overflow-wrap:anywhere]"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.25, duration: 0.3 }}
@@ -144,41 +195,46 @@ const ConfirmModal = ({
                 </p>
               </motion.div>
 
+              {children}
+
               {/* Actions */}
               <motion.div
-                className="flex gap-3 pt-4"
+                className="flex flex-col gap-3 pt-4 sm:flex-row"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3, duration: 0.3 }}
               >
                 <button
                   type="button"
-                  onClick={onClose}
-                  data-autofocus
-                  className="flex-1 px-4 py-3 rounded-xl border-2 border-hyperion-fog-grey text-hyperion-deep-sea font-semibold hover:bg-hyperion-fog-grey/30 transition-colors"
+                  onClick={close}
+                  disabled={isPending}
+                  className="min-w-0 min-h-11 flex-1 px-4 py-3 rounded-xl border-2 border-hyperion-fog-grey text-hyperion-deep-sea font-semibold hover:bg-hyperion-fog-grey/30 transition-colors"
                 >
                   {cancelText}
                 </button>
                 <button
                   type="button"
-                  onClick={onConfirm}
-                  disabled={isPending}
-                  className={`flex-1 px-4 py-3 rounded-xl font-semibold text-white transition-colors ${
+                  onClick={() => {
+                    if (confirmDisabled || isPending) return;
+                    setLoading(true);
+                    onConfirm();
+                  }}
+                  disabled={confirmDisabled || isPending}
+                  className={`min-w-0 min-h-11 flex-1 px-4 py-3 rounded-xl font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                     isDangerous
                       ? "bg-hyperion-burnt-orange hover:bg-hyperion-burnt-orange/90"
                       : "bg-hyperion-deep-sea hover:bg-hyperion-deep-sea/90"
                   }`}
                   id="confirm-button"
                 >
-                  {isPending ? confirmText + "…" : confirmText}
+                  {(isPending ?? loading) ? confirmText + "..." : confirmText}
                 </button>
               </motion.div>
             </motion.div>
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>,
-    document.body,
+    </AnimatePresence>
   );
 };
 

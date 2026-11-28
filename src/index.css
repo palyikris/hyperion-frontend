@@ -30,13 +30,18 @@
 .leaflet-container {
   width: 100%;
   height: 100%;
-  min-height: 500px; /* Fallback height */
+  min-height: 0;
   background-color: #f8f9f4; /* Hyperion Cream White */
 }
 
 /* Hyperion Map Customization */
 .leaflet-container {
   background-color: #F8F9F4 !important; /* Cream White */
+}
+
+/* Leaflet pans its layers with transforms; browser scrolling shifts hit targets. */
+.map-page .leaflet-container {
+  overflow: clip;
 }
 
 /* Desaturate tiles to make brand markers pop */
@@ -69,6 +74,10 @@
   margin: 0;
   border-radius: 1.5rem;
   width: auto;
+  max-width: min(20rem, calc(100vw - 5rem));
+  max-height: calc(100dvh - 13rem);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .custom-cluster-icon {
@@ -83,28 +92,39 @@
   align-items: center;
 }
 
-/* Hyperion-styled map search (leaflet-geosearch) */
-.leaflet-geosearch-bar {
+/* Keep the input row fixed while suggestions float below it. The combined
+   selectors also override leaflet-geosearch's compact touch styles. */
+.leaflet-control-geosearch.leaflet-geosearch-bar {
   width: min(420px, calc(100% - 2rem));
+  max-width: calc(100% - 2rem);
   margin-top: 1rem;
-  overflow: hidden;
+  overflow: visible;
 }
 
-.leaflet-geosearch-bar .hyperion-map-search-form {
+@media (width < 48rem) {
+  .leaflet-control-geosearch.leaflet-geosearch-bar {
+    width: calc(100% - 5.75rem);
+    max-width: calc(100% - 5.75rem);
+    margin-left: 4.75rem;
+    margin-right: 1rem;
+  }
+}
+
+.leaflet-control-geosearch.leaflet-geosearch-bar .hyperion-map-search-form {
   position: relative;
+  z-index: 0;
   display: block;
   padding: 0;
   background: #fff;
   border: 2px solid var(--color-hyperion-fog-grey);
   border-radius: 1rem;
-  box-shadow: none;
-  transition: all 0.3s ease;
+  box-shadow: 0 4px 16px rgba(26, 95, 84, 0.1);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.leaflet-geosearch-bar .hyperion-map-search-form:focus-within {
+.leaflet-control-geosearch.leaflet-geosearch-bar .hyperion-map-search-form:focus-within {
   border-color: var(--color-hyperion-deep-sea);
-  background: var(--color-hyperion-cream);
-  box-shadow: 0 8px 24px rgba(26, 95, 84, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 20px rgba(26, 95, 84, 0.16);
 }
 
 .leaflet-geosearch-bar .hyperion-map-search-form::before,
@@ -113,111 +133,127 @@
   position: absolute;
   z-index: 2;
   pointer-events: none;
-  opacity: 0.4;
   border-color: var(--color-hyperion-deep-sea);
-  transition: opacity 0.3s ease;
 }
 
 .leaflet-geosearch-bar .hyperion-map-search-form::before {
   left: 1rem;
-  top: calc(50% - 0.45rem);
-  width: 0.6rem;
-  height: 0.6rem;
+  top: 0.9rem;
+  width: 0.85rem;
+  height: 0.85rem;
   border: 2px solid var(--color-hyperion-deep-sea);
   border-radius: 9999px;
 }
 
 .leaflet-geosearch-bar .hyperion-map-search-form::after {
-  left: 1.4rem;
-  top: calc(50% + 0.18rem);
+  left: 1.65rem;
+  top: 1.7rem;
   width: 0.5rem;
   border-top: 2px solid var(--color-hyperion-deep-sea);
   transform: rotate(45deg);
+  transform-origin: left center;
 }
 
-.leaflet-geosearch-bar .hyperion-map-search-form:focus-within::before,
-.leaflet-geosearch-bar .hyperion-map-search-form:focus-within::after {
-  opacity: 1;
-}
-
-.leaflet-geosearch-bar .hyperion-map-search-input {
-  min-width: 100%;
+.leaflet-control-geosearch.leaflet-geosearch-bar .hyperion-map-search-input {
+  display: block;
+  min-width: 0;
   width: 100%;
   height: 3rem;
   margin: 0;
-  padding: 0.75rem 2.75rem 0.75rem 2.9rem;
+  padding: 0 3rem 0 2.9rem;
   border: none;
-  border-radius: 1rem;
+  border-radius: 0.85rem;
   color: var(--color-hyperion-slate-grey);
   background: transparent;
-  font-size: 0.95rem;
+  font-size: 1rem;
+  line-height: 1.5;
   text-indent: 0;
 }
 
 .leaflet-geosearch-bar .hyperion-map-search-input::placeholder {
-  color: rgba(229, 231, 235, 0.8);
+  color: #6b7280;
+  opacity: 1;
 }
 
 .leaflet-geosearch-bar .hyperion-map-search-input:focus {
   outline: none;
 }
 
-.leaflet-geosearch-bar .hyperion-map-search-reset {
+.leaflet-control-geosearch.leaflet-geosearch-bar button.hyperion-map-search-reset {
   position: absolute;
-  right: 0.5rem !important;
+  top: 50%;
+  right: 0.125rem;
+  transform: translateY(-50%);
   z-index: 3;
+  display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 !important;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   border: none;
-  border-radius: 9999px;
-  background: transparent;
+  border-radius: 0.65rem;
   color: var(--color-hyperion-slate-grey);
-  font-size: 1rem;
+  background: transparent;
+  font-size: 1.5rem;
   line-height: 1;
-  background-color: transparent;
-  display: flex;
-  text-align: center;
-  width: 1rem;
-  height: 1rem;
-  top: calc(50% - 0.7rem) !important;
 }
 
-.leaflet-geosearch-bar .hyperion-map-search-reset:hover {
+.leaflet-control-geosearch.leaflet-geosearch-bar button.hyperion-map-search-reset:hover {
   color: var(--color-hyperion-deep-sea);
-  background: rgba(168, 218, 220, 0.18);
+  background: rgba(168, 218, 220, 0.25);
 }
 
-.leaflet-geosearch-bar .hyperion-map-search-results.active {
-  margin-top: 0.25rem;
-  padding: 0.35rem 0;
-  border: 1px solid var(--color-hyperion-fog-grey) !important;
+.leaflet-geosearch-bar .hyperion-map-search-reset:focus-visible {
+  outline: 2px solid var(--color-hyperion-deep-sea);
+  outline-offset: -2px;
+}
+
+.leaflet-geosearch-bar .hyperion-map-search-form:has(.hyperion-map-search-input:placeholder-shown) .hyperion-map-search-reset {
+  visibility: hidden;
+}
+
+.leaflet-control-geosearch.leaflet-geosearch-bar .hyperion-map-search-results {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: -2px;
+  right: -2px;
+  display: none;
+  max-height: min(320px, 50dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0.35rem;
+  border: 1px solid var(--color-hyperion-fog-grey);
   border-radius: 1rem;
   background: #fff;
-  box-shadow: 0 8px 24px rgba(26, 95, 84, 0.12);
+  box-shadow: 0 8px 24px rgba(26, 95, 84, 0.14);
 }
 
-.leaflet-control-geosearch .results{
-  background-color: transparent;
+.leaflet-geosearch-bar .hyperion-map-search-form.open .hyperion-map-search-results {
+  display: block;
 }
 
-.leaflet-geosearch-bar .hyperion-map-search-results.active::after {
+.leaflet-geosearch-bar .hyperion-map-search-results::after {
   display: none;
 }
 
-.leaflet-geosearch-bar .hyperion-map-search-results > .hyperion-map-search-item,
-.leaflet-geosearch-bar .hyperion-map-search-results > .hyperion-map-search-notfound {
-  margin: 0 0.35rem;
-  border: none !important;
-  border-radius: 0.75rem !important;
+.leaflet-control-geosearch.leaflet-geosearch-bar .hyperion-map-search-results > * {
+  padding: 0.65rem 0.75rem;
+  border: none;
+  border-radius: 0.65rem;
   color: var(--color-hyperion-slate-grey);
-  background-color: transparent !important;
+  background: transparent;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.leaflet-geosearch-bar .hyperion-map-search-results > .active,
-.leaflet-geosearch-bar .hyperion-map-search-results > :hover {
-  background: rgba(168, 218, 220, 0.18);
-  border-color: transparent;
+.leaflet-control-geosearch.leaflet-geosearch-bar .hyperion-map-search-results > .active,
+.leaflet-control-geosearch.leaflet-geosearch-bar .hyperion-map-search-results > .hyperion-map-search-item:hover {
+  color: var(--color-hyperion-deep-sea);
+  background: rgba(168, 218, 220, 0.25);
 }
 
 .leaflet-control-attribution{
@@ -265,12 +301,396 @@ body, html {
   background-color: var(--color-hyperion-cream);
 }
 
-body[data-loading-screen="true"] .group\/sidebar {
+/* Content uses the available inline size; page height follows its content. */
+#root {
+  min-width: 0;
+  min-height: 100dvh;
+}
+
+.page-shell {
+  min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2.5rem) clamp(3rem, 6vw, 5rem);
+}
+
+.layout-content > :is(.min-h-screen, .min-h-dvh) {
+  min-height: calc(100dvh - 5rem);
+}
+
+@media (min-width: 48rem) {
+  .layout-content > :is(.min-h-screen, .min-h-dvh) {
+    min-height: 100dvh;
+  }
+}
+
+.page-subtitle {
+  overflow-wrap: anywhere;
+}
+
+.auth-card {
+  border-radius: clamp(1.5rem, 4vw, 3rem) !important;
+}
+
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.action-grid > .magnetic-wrapper,
+.action-grid > .magnetic-wrapper > button {
+  width: 100%;
+  height: 100%;
+}
+
+.vault-filter-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  border-radius: clamp(1rem, 3vw, 2.5rem) !important;
+}
+
+.vault-filter-actions {
+  grid-column: 1 / -1;
+}
+
+.gallery-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+}
+
+.upload-file-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.stats-card {
+  container-type: inline-size;
+}
+
+.stats-chart {
+  border-radius: clamp(1rem, 5cqi, 3rem) !important;
+  padding: clamp(1rem, 4cqi, 2rem);
+}
+
+.stats-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+
+.stats-metrics > *,
+.hotspot-grid > *,
+.composition-layout > * {
+  min-width: 0;
+}
+
+.chart-plot {
+  height: clamp(14rem, 55cqi, 24rem);
+  min-width: 0;
+}
+
+@container (min-width: 38rem) {
+  .hotspot-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .composition-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    align-items: start;
+  }
+}
+
+/* Phone layouts prioritize the image, map, and chart over decorative frames. */
+@media (width < 48rem) {
+  .lab-page > .pointer-events-none {
+    opacity: 0.2;
+  }
+
+  .lab-page .page-shell,
+  .stats-page .page-shell {
+    padding-top: 0.5rem;
+  }
+
+  .lab-panel {
+    box-shadow: 0 2px 10px rgb(26 95 84 / 4%);
+  }
+
+  .lab-actions,
+  .stats-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .lab-actions button {
+    gap: 0.5rem;
+    border-radius: 0.75rem !important;
+    padding: 0.7rem 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    box-shadow: none;
+  }
+
+  .lab-actions button:hover {
+    transform: none;
+  }
+
+  .lab-zoom-toolbar button {
+    border-color: var(--color-hyperion-fog-grey);
+    border-radius: 0.6rem;
+    box-shadow: none;
+  }
+
+  .lab-confidence label,
+  .lab-visibility h4,
+  .lab-details h4 {
+    font-size: 0.75rem;
+    letter-spacing: 0.025em;
+    text-transform: none;
+  }
+
+  .lab-visibility > div:first-child {
+    gap: 0.5rem;
+  }
+
+  .lab-visibility > div:first-child button {
+    min-height: 2.75rem;
+    padding-inline: 0.65rem;
+    border-color: var(--color-hyperion-fog-grey);
+    border-radius: 0.6rem;
+  }
+
+  .lab-location-form fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .lab-location-form fieldset > :last-child,
+  .lab-detail-fields > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .lab-location-form label,
+  .lab-details label {
+    margin-left: 0;
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--color-hyperion-slate-grey);
+  }
+
+  .lab-location-form input,
+  .lab-details input {
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.65rem 0.5rem 0.65rem 2.25rem;
+    border-width: 1px;
+    border-radius: 0.75rem;
+    font-size: 1rem;
+  }
+
+  .lab-location-form input + svg,
+  .lab-details input + svg {
+    left: 0.75rem;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .stats-refresh {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.75rem !important;
+    padding: 0 !important;
+  }
+
+  .stats-refresh > span:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .stats-data-card {
+    padding: 0.75rem 1rem 1rem;
+    border: 1px solid rgb(26 95 84 / 10%);
+    border-radius: 1.25rem;
+    background: white;
+    box-shadow: 0 2px 10px rgb(26 95 84 / 4%);
+  }
+
+  .stats-data-card > div:first-child {
+    margin-bottom: 0.75rem;
+  }
+
+  .stats-chart {
+    padding: 0;
+    border: 0;
+    border-radius: 0 !important;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .stats-chart > .pointer-events-none {
+    display: none;
+  }
+
+  .stats-chart-body,
+  .hotspot-comparison {
+    margin-top: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .stats-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin-top: 1rem;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: #f1f7f5;
+  }
+
+  .stats-metrics > .magnetic-wrapper > div {
+    padding: 0.75rem 0.5rem;
+    border: 0;
+    border-radius: 0 !important;
+    background: transparent;
+  }
+
+  .stats-metrics > .magnetic-wrapper + .magnetic-wrapper {
+    border-left: 1px solid rgb(26 95 84 / 10%);
+  }
+
+  .stats-metrics p:first-child {
+    min-height: 2rem;
+    font-size: 0.65rem;
+    line-height: 1.4;
+    letter-spacing: 0;
+    text-transform: none;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+
+  .stats-metrics p:last-child {
+    display: none;
+  }
+
+  .stats-metrics .block {
+    margin-top: 0.25rem;
+    font-size: clamp(1rem, 5cqi, 1.5rem);
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stats-chart .chart-plot,
+  .stats-chart .stats-plot {
+    margin-top: 1rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .stats-chart .chart-plot {
+    height: 15rem;
+  }
+
+  .hotspot-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .hotspot-metrics > div {
+    margin: 0;
+    padding: 0.75rem;
+    border-color: rgb(26 95 84 / 10%);
+    background: #f1f7f5;
+  }
+
+  .hotspot-metrics p:first-child,
+  .hotspot-comparison > p:first-child {
+    font-size: 0.7rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .hotspot-metrics p:nth-child(2) {
+    margin-top: 0.5rem;
+    font-size: 1.75rem;
+  }
+
+  .hotspot-metrics p:last-child {
+    font-size: 0.7rem;
+    line-height: 1.5;
+  }
+
+  .composition-layout > .chart-plot {
+    order: -1;
+    margin-top: 0;
+  }
+
+  .composition-legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .composition-legend button {
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0.5rem;
+  }
+
+  .composition-legend button span {
+    font-size: 0.7rem;
+  }
+
+  .composition-total-label {
+    font-size: 0.6rem;
+    letter-spacing: 0;
+  }
+
+  .map-filter-body button {
+    min-height: 2.75rem;
+    border-radius: 0.75rem !important;
+    box-shadow: none;
+    letter-spacing: 0;
+  }
+
+  #filters-view-mode-section button {
+    padding-inline: 0.35rem;
+    font-size: 0.7rem;
+  }
+
+  .map-filter-body .magnetic-wrapper button {
+    font-size: 0.75rem;
+  }
+}
+
+/* Keep touch controls usable without restricting labels to a fixed height. */
+@media (pointer: coarse) {
+  button, a[role="button"] {
+    min-height: 2.75rem;
+  }
+
+  .gallery-hover-control {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+body[data-loading-screen="true"] .group\/sidebar,
+body[data-loading-screen="true"] .sidenav-mobile-toggle {
   display: none;
 }
 
 body[data-loading-screen="true"] .layout-content {
   padding-left: 0 !important;
+  padding-top: 0 !important;
 }
 
 body[data-image-modal-open="true"] .group\/sidebar,

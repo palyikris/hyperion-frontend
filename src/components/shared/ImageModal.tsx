@@ -7,6 +7,7 @@ import {
   useMotionValue,
   useSpring,
   useTransform,
+  useReducedMotion,
 } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
@@ -28,7 +29,9 @@ const ImageModal: React.FC<ImageModalProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
-  const { enabled: effectsEnabled } = useImagePreviewEffects();
+  const { enabled } = useImagePreviewEffects();
+  const reducedMotion = useReducedMotion();
+  const effectsEnabled = enabled && !reducedMotion;
   const panel = useRef<HTMLDivElement>(null);
   useDialogFocus(open, panel, onClose);
   const fullResImageUrl = getFullResUrl(imageUrl);
@@ -210,7 +213,7 @@ const ImageModal: React.FC<ImageModalProps> = ({
             aria-modal="true"
             aria-label={alt || t("upload.card.zoom", "Zoom image")}
             tabIndex={-1}
-            className="relative w-[95vw] h-[85vh] max-w-7xl overflow-hidden border border-white/10 shadow-2xl"
+            className="relative w-[calc(100%-1rem)] h-[calc(100dvh-1rem)] sm:w-[95vw] sm:h-[90dvh] max-w-7xl overflow-hidden border border-white/10 shadow-2xl"
             style={{
               borderRadius: "60px 20px 80px 30px / 30px 70px 40px 90px",
             }}
@@ -243,7 +246,7 @@ const ImageModal: React.FC<ImageModalProps> = ({
             </motion.div>
 
             {/* LEFT TELEMETRY */}
-            <div className="absolute left-10 top-1/2 -translate-y-1/2 z-40 space-y-12">
+            <div className="hidden md:block absolute left-10 top-1/2 -translate-y-1/2 z-40 space-y-12">
               <div className="flex flex-col items-center gap-2">
                 <div className="h-24 w-1 bg-white/10 relative overflow-hidden">
                   <motion.div
@@ -271,12 +274,12 @@ const ImageModal: React.FC<ImageModalProps> = ({
             </div>
 
             {/* TOP BAR */}
-            <div className="absolute top-10 left-10 right-10 z-40 flex justify-between items-start">
-              <div className="flex gap-10">
+            <div className="absolute top-4 left-4 right-4 sm:top-8 sm:left-8 sm:right-8 z-40 flex flex-wrap justify-between items-start gap-3">
+              <div className="flex min-w-0 flex-wrap gap-3 sm:gap-8">
                 <div>
                   <DecryptText
                     text={t("upload.imageModal.osName", "HYPERION_OS_AERIAL")}
-                    className="text-hyperion-sage-mint text-xs font-bold tracking-[0.3em]"
+                    className="max-w-full [overflow-wrap:anywhere] text-hyperion-sage-mint text-xs font-bold tracking-[0.15em]"
                   />
                   <p className="text-[9px] text-white/30 mt-1 uppercase">
                     {t(
@@ -318,7 +321,7 @@ const ImageModal: React.FC<ImageModalProps> = ({
             </div>
 
             {/* RIGHT TELEMETRY */}
-            <div className="absolute right-10 top-1/2 -translate-y-1/2 z-40">
+            <div className="hidden md:block absolute right-10 top-1/2 -translate-y-1/2 z-40">
               <div className="text-right space-y-1">
                 <p className="text-[10px] text-hyperion-cream font-bold">
                   {t("upload.imageModal.altitude", "ALTITUDE")}

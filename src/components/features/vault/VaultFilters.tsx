@@ -37,10 +37,10 @@ const VaultFilters = ({
   pageSize,
   onPageSizeChange,
 }: VaultFiltersProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const filtersSchema = useMemo(
     () => createVaultFiltersSchema(t),
-    [t],
+    [t, i18n.resolvedLanguage],
   );
 
   const {
@@ -78,19 +78,19 @@ const VaultFilters = ({
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="relative isolate flex flex-wrap items-end w-full gap-4 overflow-hidden border border-hyperion-deep-sea/35 bg-white/80 p-4 shadow-[rgba(26,95,84,0.2)_0px_22px_60px]"
+      className="vault-filter-grid relative grid items-end w-full gap-4 overflow-hidden border border-hyperion-deep-sea/35 bg-white/80 p-4 shadow-[rgba(26,95,84,0.2)_0px_22px_60px]"
       style={{ borderRadius: "36px 64px 40px 72px / 52px 34px 60px 44px" }}
       aria-busy={isSubmitting}
     >
       <div
-        className="pointer-events-none absolute -z-10 -top-16 right-10 h-24 w-40 bg-hyperion-soft-sky/70"
+        className="pointer-events-none absolute -top-16 right-10 h-24 w-40 bg-hyperion-soft-sky/70"
         style={{ borderRadius: "62% 38% 70% 30% / 44% 56% 44% 56%" }}
       />
       <div
-        className="pointer-events-none absolute -z-10 -bottom-20 left-1/2 h-32 w-32 bg-hyperion-sage-mint/60"
+        className="pointer-events-none absolute -bottom-20 left-166 h-32 w-32 bg-hyperion-sage-mint/60"
         style={{ borderRadius: "50% 50% 62% 38% / 46% 54% 46% 54%" }}
       />
-      <div className="w-full min-w-0 sm:w-64 sm:flex-1">
+      <div className="min-w-0">
         <InputField
           label={t("vault.filters.searchLabel", "Search")}
           icon={Search}
@@ -104,7 +104,7 @@ const VaultFilters = ({
         />
       </div>
 
-      <div className="w-full min-w-0 sm:w-56">
+      <div className="min-w-0">
         <SelectField
           label={t("vault.filters.statusLabel", "Status")}
           icon={Filter}
@@ -140,7 +140,7 @@ const VaultFilters = ({
         />
       </div>
 
-      <div className="w-full min-w-0 sm:w-56">
+      <div className="min-w-0">
         <SelectField
           label={t("vault.filters.sortByLabel", "Sort By")}
           icon={Filter}
@@ -166,10 +166,8 @@ const VaultFilters = ({
 
       <Button
         onClick={onToggleDirection}
-        className="self-end shadow-sm"
-        size="lg"
-        aria-label={t("vault.filters.toggleDirection", "Reverse sort direction")}
-        title={t(direction === "asc" ? "vault.filters.ascending" : "vault.filters.descending", direction === "asc" ? "Ascending" : "Descending")}
+        className="px-4 transition-colors shadow-sm"
+        ariaLabel={t("vault.filters.sortByLabel", "Sort By")}
         text={""}
         type="button"
         icon={
@@ -181,7 +179,7 @@ const VaultFilters = ({
         animateIcon={false}
       ></Button>
 
-      <div className="w-full min-w-0 sm:w-40">
+      <div className="min-w-0">
         <SelectField
           label={t("vault.filters.pageSizeLabel", "Items Per Page")}
           icon={Filter}
@@ -199,13 +197,12 @@ const VaultFilters = ({
         />
       </div>
 
-      <div className="relative flex w-full flex-col gap-3 sm:flex-row sm:justify-end">
+      <div className="vault-filter-actions action-grid w-full">
         <Button
           type="submit"
           text={t("vault.filters.apply", "Apply filters")}
           icon={<Search className="w-4 h-4 text-white" />}
-          className="px-6 sm:w-auto"
-          size="sm"
+          className="w-auto px-8 py-3"
           disabled={isSubmitting}
           id="apply-filters-button"
         />
@@ -221,8 +218,7 @@ const VaultFilters = ({
           }}
           disabled={isSubmitting}
           theme="danger"
-          className="px-6 sm:w-auto"
-          size="sm"
+          className="px-8"
           icon={<X className="w-4 h-4 text-white" />}
           id="reset-filters-button"
         ></Button>

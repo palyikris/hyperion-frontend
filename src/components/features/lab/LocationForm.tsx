@@ -46,10 +46,10 @@ const LocationForm = ({
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="space-y-4"
+      className="lab-location-form space-y-4"
       aria-busy={isSubmitting || isUpdatePending}
     >
-      <div className="grid grid-cols-12 gap-4">
+      <fieldset disabled={isSubmitting || isUpdatePending} className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <InputField
           label={t("lab.form.latitudeLabel", "Latitude")}
           type="number"
@@ -58,11 +58,10 @@ const LocationForm = ({
           icon={MapPinned}
           inputProps={{
             step: "any",
-            disabled: isSubmitting || isUpdatePending,
             ...register("lat", { setValueAs: toOptionalNumber }),
           }}
           error={errors.lat?.message}
-          className="col-span-12 sm:col-span-4"
+          className="min-w-0"
         />
         <InputField
           label={t("lab.form.longitudeLabel", "Longitude")}
@@ -72,11 +71,10 @@ const LocationForm = ({
           icon={MapPinned}
           inputProps={{
             step: "any",
-            disabled: isSubmitting || isUpdatePending,
             ...register("lng", { setValueAs: toOptionalNumber }),
           }}
           error={errors.lng?.message}
-          className="col-span-12 sm:col-span-4"
+          className="min-w-0"
         />
         <InputField
           label={t("lab.form.altitudeLabel", "Altitude")}
@@ -86,34 +84,31 @@ const LocationForm = ({
           icon={Ruler}
           inputProps={{
             step: "any",
-            disabled: isSubmitting || isUpdatePending,
             ...register("altitude", { setValueAs: toOptionalNumber }),
           }}
           error={errors.altitude?.message}
-          className="col-span-12 sm:col-span-4"
+          className="min-w-0"
         />
-      </div>
+      </fieldset>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="lab-actions action-grid">
         <Button
           type="submit"
           text={
             t("lab.form.save", "Save metadata") + (isUpdatePending ? "..." : "")
           }
           icon={<Save className="h-4 w-4 text-white" />}
-          className="px-6 sm:w-auto"
-          size="sm"
+          className="px-6"
           disabled={!id || !isDirty || isSubmitting || isUpdatePending}
           id="save-minimap-location-btn"
         />
         <Button
           type="button"
-          theme="danger"
+          theme="info"
           text={t("lab.form.reset", "Reset")}
-          icon={<RotateCcw className="h-4 w-4 text-white" />}
+          icon={<RotateCcw className="h-4 w-4" />}
           onClick={onReset}
-          className="px-6 sm:w-auto"
-          size="sm"
+          className="px-6"
           disabled={isSubmitting || isUpdatePending}
           id="reset-minimap-location-btn"
         />

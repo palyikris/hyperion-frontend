@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { uploadService } from "../../services/uploadService";
-import { invalidateMediaQueries } from "../../utils/invalidateMediaQueries";
 
 interface UseUploadVideoChunkedArgs {
   file: File;
@@ -14,8 +13,8 @@ export const useUploadVideoChunked = () => {
   return useMutation({
     mutationFn: ({ file, onProgress, signal }: UseUploadVideoChunkedArgs) =>
       uploadService.uploadVideoChunked(file, onProgress, signal),
-    onSuccess: () => {
-      void invalidateMediaQueries(queryClient);
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["upload", "recent-gallery"] });
     },
   });
 };

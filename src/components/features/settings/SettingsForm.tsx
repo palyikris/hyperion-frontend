@@ -45,7 +45,7 @@ export const SettingsForm = () => {
   useEffect(() => {
     reset({
       full_name: user?.full_name?.toString() ?? "",
-      language: user?.language?.toString() ?? "en",
+      language: user?.language === "hu" ? "hu" : "en",
     });
   }, [reset, user?.full_name, user?.language]);
 
@@ -84,22 +84,13 @@ export const SettingsForm = () => {
 
       <div className="flex items-center justify-between gap-4 rounded-2xl border border-hyperion-fog-grey p-4">
         <div className="min-w-0">
-          <p id="image-effects-label" className="text-sm font-semibold text-hyperion-deep-sea">
-            {t("settings.form.imageEffectsLabel", "Image preview effects")}
-          </p>
-          <p id="image-effects-description" className="mt-1 text-xs text-hyperion-slate-grey">
-            {t("settings.form.imageEffectsDescription", "Drone overlays and animations in full-screen previews. Saved on this browser.")}
-          </p>
+          <p id="image-effects-label" className="text-sm font-semibold text-hyperion-deep-sea">{t("settings.form.imageEffectsLabel", "Image preview effects")}</p>
+          <p id="image-effects-description" className="mt-1 text-xs text-hyperion-slate-grey">{t("settings.form.imageEffectsDescription", "Drone overlays and animations in full-screen previews. Saved on this browser.")}</p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={imageEffects.enabled}
-          aria-labelledby="image-effects-label"
-          aria-describedby="image-effects-description"
+        <button type="button" role="switch" aria-checked={imageEffects.enabled}
+          aria-labelledby="image-effects-label" aria-describedby="image-effects-description"
           onClick={() => imageEffects.setEnabled(!imageEffects.enabled)}
-          className={`relative h-7 w-12 shrink-0 rounded-full p-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hyperion-deep-sea ${imageEffects.enabled ? "bg-hyperion-deep-sea" : "bg-hyperion-slate-grey/40"}`}
-        >
+          className={`relative h-7 w-12 shrink-0 rounded-full p-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hyperion-deep-sea ${imageEffects.enabled ? "bg-hyperion-deep-sea" : "bg-hyperion-slate-grey/40"}`}>
           <span aria-hidden="true" className={`block h-5 w-5 rounded-full bg-white transition-transform ${imageEffects.enabled ? "translate-x-5" : "translate-x-0"}`} />
         </button>
       </div>

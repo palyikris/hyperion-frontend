@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Save, RotateCcw, PlusSquare, Trash2, CheckCheck } from "lucide-react";
+import { Save, RotateCcw, PlusSquare, Trash2, CheckCheck, Check } from "lucide-react";
 import { getFullResUrl, getMediaAssetUrl } from "../../../utils/imageUtils";
 import type { Detection, MediaPatchRequest } from "../../../types/lab";
 import DetectionsStage from "./DetectionsStage";
@@ -9,11 +9,15 @@ import DetectionDetailsPanel from "./DetectionDetailsPanel";
 import ZoomableContainer from "./ZoomableContainer";
 import ConfidenceFilter from "./ConfidenceFilter";
 import { Button } from "../../shared/Button";
-import { ActionBar } from "../../shared/ActionBar";
 import { useUpdateMedia } from "../../../hooks/lab/useUpdateMedia";
+import { useNavigate } from "react-router-dom";
+import { useIsMutating } from "@tanstack/react-query";
+import { useMarkClean } from "../../../hooks/lab/useMarkClean";
 
 type DetectionsDisplayProps = {
   mediaId?: string;
+  parentMediaId?: string;
+  hasMediaDetections?: boolean;
   hfPath?: string;
   detections: Detection[];
   item_type: "image" | "video" | undefined;
@@ -32,14 +36,21 @@ type KeyedDetection = {
   originalIndex: number;
 };
 
-const DetectionsDisplay = ({
+const DetectionsEditor = ({
   mediaId,
+  parentMediaId = mediaId,
   hfPath,
   detections,
+  hasMediaDetections = detections.length > 0,
   item_type,
 }: DetectionsDisplayProps) => {
   const { t } = useTranslation();
-  const updateMediaMutation = useUpdateMedia();
+  const navigate = useNavigate();
+  const updateMediaMutation = useUpdateMedia(mediaId);
+  const markCleanMutation = useMarkClean(mediaId);
+  const isSaving = useIsMutating({ mutationKey: ["lab", "update", mediaId] }) > 0;
+  const savingRef = useRef(false);
+  const [draftBase, setDraftBase] = useState<Detection[] | null>(null);
   const [isImageLoading, setIsImageLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [hiddenDetections, setHiddenDetections] = useState<
@@ -55,6 +66,7 @@ const DetectionsDisplay = ({
   // States for Drawing & Deleting Mode
   const [newDetections, setNewDetections] = useState<Detection[]>([]);
   const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
+  const [cleanedIds, setCleanedIds] = useState<Set<string>>(new Set());
   const [isDrawingMode, setIsDrawingMode] = useState(false);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -65,19 +77,24 @@ const DetectionsDisplay = ({
 
   // Combine fetched detections + locally added detections
   const allDetections = useMemo(() => {
-    return [...detections, ...newDetections];
-  }, [detections, newDetections]);
+    return [...(draftBase ?? detections), ...newDetections];
+  }, [detections, newDetections, draftBase]);
+  const startEditing = () => setDraftBase((current) => current ?? detections);
 
   // Keep original indices intact to prevent key-shifting bugs
   const keyedDetections = useMemo<KeyedDetection[]>(() => {
     return allDetections.map((det, originalIndex) => {
       const key = `${det.id}-${originalIndex}`;
       const override = bboxOverrides[key];
-      const label = labelOverrides[key] ?? det.label;
       return {
         key,
         originalIndex,
-        detection: { ...det, label, bbox: override ?? det.bbox },
+        detection: {
+          ...det,
+          label: labelOverrides[key] ?? det.label,
+          bbox: override ?? det.bbox,
+          area_sqm: override ? undefined : det.area_sqm,
+        },
       };
     });
   }, [allDetections, bboxOverrides, labelOverrides]);
@@ -87,9 +104,9 @@ const DetectionsDisplay = ({
     return keyedDetections.filter(
       ({ detection }) =>
         detection.confidence >= confidenceThreshold / 100 &&
-        !deletedIds.has(detection.id),
+        !deletedIds.has(detection.id) && !cleanedIds.has(detection.id),
     );
-  }, [keyedDetections, confidenceThreshold, deletedIds]);
+  }, [keyedDetections, confidenceThreshold, deletedIds, cleanedIds]);
 
   const selectedDetection = useMemo(() => {
     if (!selectedId) return null;
@@ -116,13 +133,14 @@ const DetectionsDisplay = ({
 
   // Keyboard shortcut for deleting a detection
   const handleDeleteSelected = useCallback(() => {
-    if (!selectedId || updateMediaMutation.isPending) return;
+    if (!selectedId || isSaving || savingRef.current) return;
     const item = keyedDetections.find((d) => d.key === selectedId);
     if (!item) return;
 
+    setDraftBase((current) => current ?? detections);
     setDeletedIds((prev) => new Set(prev).add(item.detection.id));
     setSelectedId(null);
-  }, [selectedId, keyedDetections, updateMediaMutation.isPending]);
+  }, [selectedId, keyedDetections, isSaving, detections]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -131,12 +149,11 @@ const DetectionsDisplay = ({
         const active = document.activeElement;
         if (
           active &&
-          (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT" || (active instanceof HTMLElement && active.isContentEditable))
+          (active.tagName === "INPUT" || active.tagName === "TEXTAREA")
         ) {
           return;
         }
         if (selectedId) {
-          e.preventDefault();
           handleDeleteSelected();
         }
       }
@@ -161,9 +178,9 @@ const DetectionsDisplay = ({
   }, [bboxOverrides, labelOverrides, newDetections, deletedIds]);
 
   const handleSaveDetections = async () => {
-    if (!mediaId || !hasDirtyDetections || updateMediaMutation.isPending) return;
+    if (!mediaId || !hasDirtyDetections || isSaving || savingRef.current) return;
 
-    // Keep server IDs for conflict detection and invalidating estimated areas.
+    // Build the final array: apply overrides, filter out deleted, strip internal IDs
     const updatedDetections = allDetections
       .map((det, index) => {
         const key = `${det.id}-${index}`;
@@ -174,12 +191,12 @@ const DetectionsDisplay = ({
           id: det.id,
           label: labelOverride || det.label,
           bbox: bboxOverride || det.bbox,
-          area_sqm: det.area_sqm,
+          area_sqm: bboxOverride ? undefined : det.area_sqm,
         };
       })
-      .filter((det) => !deletedIds.has(det.id))
+      .filter((det) => !deletedIds.has(det.id) && !cleanedIds.has(det.id))
       .map((det) => ({
-        ...(detections.some((original) => original.id === det.id) ? { id: det.id } : {}),
+        id: det.id.startsWith("new-") ? undefined : det.id,
         label: det.label,
         bbox: det.bbox,
         area_sqm: det.area_sqm,
@@ -190,33 +207,92 @@ const DetectionsDisplay = ({
       detections: updatedDetections,
     };
 
+    savingRef.current = true;
     try {
       await updateMediaMutation.mutateAsync({ mediaId, patchData });
-    } catch {
-      // The mutation displays the error; keep the draft available for retry.
-      return;
-    }
 
-    setBboxOverrides({});
-    setLabelOverrides({});
-    setNewDetections([]);
-    setDeletedIds(new Set());
-    setIsDrawingMode(false);
+      if (item_type === "video" && updatedDetections.length === 0) {
+        navigate("/vault");
+        return;
+      }
+
+      setBboxOverrides({});
+      setLabelOverrides({});
+      setNewDetections([]);
+      setDeletedIds(new Set());
+      setCleanedIds(new Set());
+      setIsDrawingMode(false);
+      setSelectedId(null);
+      setDraftBase(null);
+    } catch {
+      // The mutation displays the error. Keep the unsaved draft for retry.
+    } finally {
+      savingRef.current = false;
+    }
   };
 
   const handleResetDetections = () => {
+    if (isSaving || savingRef.current) return;
     setBboxOverrides({});
     setLabelOverrides({});
     setNewDetections([]);
     setDeletedIds(new Set());
+    setCleanedIds(new Set());
     setSelectedId(null);
     setIsDrawingMode(false);
+    setDraftBase(null);
+  };
+
+  const handleMarkClean = async (all = false) => {
+    if (!parentMediaId || isSaving || savingRef.current) return;
+    const selected = selectedDetection?.detection;
+    if (!all && !selected) return;
+
+    // A newly drawn box has no persisted detection to mark clean yet.
+    if (!all && selected?.id.startsWith("new-")) {
+      handleDeleteSelected();
+      return;
+    }
+
+    // Freeze the draft so a refetch cannot shift keys for other unsaved edits.
+    startEditing();
+    savingRef.current = true;
+    try {
+      await markCleanMutation.mutateAsync({
+        mediaId: parentMediaId,
+        detectionId: all ? undefined : selected!.id,
+      });
+      if (item_type === "video") {
+        navigate("/vault");
+        return;
+      }
+      if (all) {
+        setDraftBase([]);
+        setBboxOverrides({});
+        setLabelOverrides({});
+        setNewDetections([]);
+        setDeletedIds(new Set());
+        setCleanedIds(new Set());
+      } else {
+        setCleanedIds((current) => new Set(current).add(selected!.id));
+        const key = `${selected!.id}-${selectedDetection!.index}`;
+        setBboxOverrides(({ [key]: removed, ...rest }) => { void removed; return rest; });
+        setLabelOverrides(({ [key]: removed, ...rest }) => { void removed; return rest; });
+      }
+      setSelectedId(null);
+      setIsDrawingMode(false);
+    } catch {
+      // Keep the selection and draft available for retry.
+    } finally {
+      savingRef.current = false;
+    }
   };
 
   const handleAddDetection = (bbox: NormalizedBBox) => {
-    if (updateMediaMutation.isPending) return;
+    if (isSaving || savingRef.current) return;
+    startEditing();
     const newDet: Detection = {
-      id: `new-${Date.now()}`,
+      id: `new-${crypto.randomUUID()}`,
       label: "unknown",
       confidence: 1.0,
       bbox,
@@ -256,8 +332,8 @@ const DetectionsDisplay = ({
   };
 
   return (
-    <div className="col-span-12 rounded-lg bg-white/80 p-6 shadow-lg">
-      <div className="relative h-auto w-full overflow-hidden rounded-2xl border border-hyperion-fog-grey">
+    <div className="lab-panel min-w-0 rounded-2xl border border-hyperion-deep-sea/10 bg-white p-3 sm:p-6 shadow-sm">
+      <div className="lab-media relative h-auto w-full overflow-hidden rounded-xl border border-hyperion-fog-grey">
         {isImageLoading && !hasError && (
           <div className="absolute w-full h-full flex flex-col items-center justify-center gap-4 bg-hyperion-fog-grey/90">
             <img
@@ -280,7 +356,7 @@ const DetectionsDisplay = ({
           </div>
         )}
 
-        <ZoomableContainer>
+        <ZoomableContainer panEnabled={!isDrawingMode && !isSaving}>
           <div className="w-full relative" ref={containerRef}>
             <img
               src={getMediaAssetUrl(imageUrl)}
@@ -306,10 +382,12 @@ const DetectionsDisplay = ({
               isImageLoading={isImageLoading}
               hasError={hasError}
               selectedId={selectedId}
-              isDrawingMode={isDrawingMode && !updateMediaMutation.isPending}
+              isDrawingMode={isDrawingMode}
+              disabled={isSaving || updateMediaMutation.isPending}
               onSelectDetection={(id) => setSelectedId(id)}
               onUpdateDetectionBBox={(id, bbox) => {
-                if (updateMediaMutation.isPending) return;
+                if (isSaving || savingRef.current) return;
+                startEditing();
                 setBboxOverrides((prev) => ({ ...prev, [id]: bbox }));
               }}
               onAddDetection={handleAddDetection}
@@ -320,7 +398,7 @@ const DetectionsDisplay = ({
         <ConfidenceFilter
           confidenceThreshold={confidenceThreshold}
           filteredCount={filteredDetections.length}
-          totalCount={allDetections.filter((d) => !deletedIds.has(d.id)).length}
+          totalCount={allDetections.filter((d) => !deletedIds.has(d.id) && !cleanedIds.has(d.id)).length}
           onChange={setConfidenceThreshold}
         />
 
@@ -338,9 +416,11 @@ const DetectionsDisplay = ({
         {selectedDetection && !isDrawingMode && (
           <DetectionDetailsPanel
             detection={selectedDetection.detection}
+            disabled={isSaving}
             onClose={() => setSelectedId(null)}
             onLabelChange={(label) => {
-              if (updateMediaMutation.isPending) return;
+              if (isSaving || savingRef.current) return;
+              startEditing();
               const key = `${selectedDetection.detection.id}-${selectedDetection.index}`;
               setLabelOverrides((prev) => ({ ...prev, [key]: label }));
             }}
@@ -348,77 +428,93 @@ const DetectionsDisplay = ({
         )}
       </div>
 
-      <ActionBar
-        label={t("lab.form.detection_actions", "Detection actions")}
-        moreLabel={t("lab.form.more_actions", "More actions")}
-        leading={
-          <>
-            <Button
-              text={isDrawingMode ? t("lab.form.cancel_draw", "Cancel drawing") : t("lab.form.add_detection", "Add detection")}
-              icon={<PlusSquare size={16} />}
-              theme="info"
-              size="sm"
-              fullWidth={false}
-              disabled={isImageLoading || hasError || updateMediaMutation.isPending}
-              aria-pressed={isDrawingMode}
-              onClick={() => {
-                setIsDrawingMode((previous) => !previous);
-                setSelectedId(null);
-              }}
-              id="add-detection-btn"
-            />
-            {selectedDetection && !isDrawingMode && (
-              <Button
-                text={t("lab.form.delete_selected", "Delete")}
-                icon={<Trash2 size={16} />}
-                theme="danger"
-                size="sm"
-                fullWidth={false}
-                disabled={updateMediaMutation.isPending}
-                onClick={handleDeleteSelected}
-                id="delete-selected-detection-btn"
-              />
-            )}
-          </>
-        }
-        primary={
-          <Button
-            text={updateMediaMutation.isPending ? t("lab.form.saving", "Saving…") : t("lab.form.save_detections", "Save detections")}
-            icon={<Save size={16} />}
-            size="sm"
-            fullWidth={false}
-            disabled={!mediaId || !hasDirtyDetections || updateMediaMutation.isPending}
-            aria-busy={updateMediaMutation.isPending}
-            onClick={handleSaveDetections}
-            id="save-detections-btn"
-          />
-        }
-      >
+      <div className="lab-actions action-grid mt-4">
         <Button
-          text={t("lab.form.mark_all_clean", "Mark all clean")}
-          icon={<CheckCheck size={16} />}
+          type="button"
+          text={
+            isDrawingMode
+              ? t("lab.form.cancel_draw", "Cancel Drawing")
+              : t("lab.form.add_detection", "Add Detection")
+          }
+          icon={!isDrawingMode && <PlusSquare className="h-4 w-4" />}
+          className="px-6"
           theme="info"
-          size="sm"
-          disabled={updateMediaMutation.isPending || allDetections.every((detection) => deletedIds.has(detection.id))}
           onClick={() => {
-            setDeletedIds(new Set(allDetections.map((detection) => detection.id)));
+            if (isSaving || savingRef.current) return;
+            setIsDrawingMode(!isDrawingMode);
             setSelectedId(null);
-            setIsDrawingMode(false);
           }}
+          id="add-detection-btn"
+          disabled={isSaving}
+        />
+
+        {selectedId && !isDrawingMode && (
+          <Button
+            type="button"
+            text={t("lab.form.mark_clean", "Mark clean")}
+            icon={<Check className="h-4 w-4 text-white" />}
+            onClick={() => { void handleMarkClean(); }}
+            className="px-6"
+            id="mark-clean-detection-btn"
+            disabled={!parentMediaId || isSaving}
+          />
+        )}
+
+        {selectedId && !isDrawingMode && (
+          <Button
+            type="button"
+            text={t("lab.form.delete_selected", "Delete")}
+            icon={<Trash2 className="h-4 w-4 text-white" />}
+            onClick={handleDeleteSelected}
+            className="px-6"
+            theme="danger"
+            id="delete-selected-detection-btn"
+            disabled={isSaving}
+          />
+        )}
+
+        <Button
+          type="button"
+          text={t("lab.form.mark_all_clean", "Mark all clean")}
+          icon={<CheckCheck className="h-4 w-4" />}
+          onClick={() => { void handleMarkClean(true); }}
+          className="px-6"
           id="mark-all-clean-btn"
+          theme="info"
+          disabled={!parentMediaId || isSaving || !hasMediaDetections}
+        />
+
+
+        <Button
+          type="button"
+          text={
+            t("lab.form.save_detections", "Save detections") +
+            (updateMediaMutation.isPending ? "..." : "")
+          }
+          icon={<Save className="h-4 w-4 text-white" />}
+          className="px-6"
+          disabled={
+            !mediaId || !hasDirtyDetections || isSaving || updateMediaMutation.isPending
+          }
+          onClick={handleSaveDetections}
+          id="save-detections-btn"
         />
         <Button
+          type="button"
+          theme="info"
           text={t("lab.form.reset", "Reset")}
-          icon={<RotateCcw size={16} />}
-          theme="surface"
-          size="sm"
-          disabled={(!hasDirtyDetections && !isDrawingMode) || updateMediaMutation.isPending}
+          icon={<RotateCcw className="h-4 w-4" />}
           onClick={handleResetDetections}
+          className="px-6"
+          disabled={isSaving || updateMediaMutation.isPending}
           id="reset-detections-btn"
         />
-      </ActionBar>
+      </div>
     </div>
   );
 };
+
+const DetectionsDisplay = (props: DetectionsDisplayProps) =>
+  <DetectionsEditor key={`${props.item_type}:${props.mediaId}:${props.hfPath}`} {...props} />;
 
 export default DetectionsDisplay;

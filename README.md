@@ -34,7 +34,7 @@ A high-performance, AI-driven geospatial monitoring and analytics dashboard buil
 
 ## 🛠️ Technical Stack
 
-- **Framework**: [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
+- **Framework**: [React 18](https://reactjs.org/) + [TypeScript](https://www.typescriptlang.org/)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/) + [Framer Motion](https://www.framer.com/motion/) (Fluid animations)
 - **State Management**: [Redux Toolkit](https://redux-toolkit.js.org/) + [TanStack Query v5](https://tanstack.com/query/latest)
 - **Maps**: [Leaflet](https://leafletjs.com/) + [React-Leaflet](https://react-leaflet.js.org/)
@@ -56,11 +56,6 @@ A high-performance, AI-driven geospatial monitoring and analytics dashboard buil
    npm install
    ```
 
-2. **Start the development server**:
-   ```bash
-   npm run dev
-   ```
-
 Default local URL: `http://localhost:5173`
 
 ## Environment variables
@@ -72,7 +67,11 @@ VITE_API_BASE_URL=http://localhost:8000/api
 CARTO_API_KEY=your_carto_key_here
 ```
 
-If omitted, the app falls back to `http://localhost:8000/api`.
+If `VITE_API_BASE_URL` is omitted, the app falls back to `http://localhost:8000/api`.
+
+Map address and city search uses Photon for partial-name suggestions (for example,
+`kecskem` → `Kecskemét`). It defaults to `https://photon.komoot.io/api/`;
+set `VITE_GEOCODING_URL` to use another Photon instance.
 
 ## Backend contract
 
@@ -127,9 +126,9 @@ The frontend uses `withCredentials: true` in Axios, so backend CORS must allow c
 - `GET /stats/fun-facts`
   - Query params used by frontend: `lang`, `limit`
 - `GET /stats/reports/manifest` (binary export)
-  - Query params used by frontend: `start_date`, `end_date` (inclusive UTC calendar dates), `language`
+  - Query params used by frontend: `days`, `language`
 - `GET /stats/reports/pdf` (binary export)
-  - Query params used by frontend: `start_date`, `end_date` (inclusive UTC calendar dates), `language`
+  - Query params used by frontend: `days`, `language`
 
 ## Routes
 
@@ -142,7 +141,7 @@ The frontend uses `withCredentials: true` in Axios, so backend CORS must allow c
 - `/vault` (protected)
 - `/settings` (protected)
 - `/stats` (protected)
-- `/lab/:id` (protected image or video-frame review)
+- `/lab/:id` (protected placeholder)
 
 ## Scripts
 
@@ -150,8 +149,13 @@ The frontend uses `withCredentials: true` in Axios, so backend CORS must allow c
 - `npm run build` — typecheck + production build
 - `npm run preview` — preview production build
 - `npm run lint` — run ESLint
-- `npm run test:run` — run frontend unit tests
-- `npx playwright test` — build and run isolated local browser tests
+
+## Tests
+
+- `npm run test:run` runs the unit suite; `npm test` starts watch mode.
+- `npx playwright test` builds the frontend and runs deterministic Chromium scenarios against local API fixtures. This is the browser suite used by CI.
+- `npx playwright test --config playwright.live.config.ts` runs the retained live-service scenarios against `E2E_BASE_URL` (default: `http://localhost:5173`). Set `E2E_EMAIL` and `E2E_PASSWORD` for a dedicated disposable account whose language is English. These media scenarios clear that account's Vault during cleanup and require the backend, media storage, and AI processing services.
+
 
 ## Project structure
 

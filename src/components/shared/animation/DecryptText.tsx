@@ -38,8 +38,8 @@ export const DecryptText = ({
       setDisplayText(
         text
           .split("")
-          .map((_, index) => {
-            if (index < iteration) return text[index];
+          .map((character, index) => {
+            if (index < iteration || character === " ") return character;
             return characters[Math.floor(Math.random() * characters.length)];
           })
           .join(""),

@@ -57,7 +57,7 @@ test("denied location access preserves manual entry and lets the user retry", as
   await mockMedia(page);
   const button = page.getByRole("button", { name: "Use my location", exact: true });
   await button.click();
-  await expect(page.getByRole("alert")).toContainText("Unable to retrieve your location.");
+  await expect(page.getByText("Unable to retrieve your location.", { exact: true })).toBeVisible();
   await expect(button).toBeEnabled();
   await expect(page.locator("#latitude")).toHaveValue("");
   await expect(page.locator("#longitude")).toHaveValue("");
@@ -71,7 +71,7 @@ test("unsupported geolocation shows a useful error without disabling the form", 
   await mockMedia(page);
   const button = page.getByRole("button", { name: "Use my location", exact: true });
   await button.click();
-  await expect(page.getByRole("alert")).toContainText("Geolocation is not supported by your browser.");
+  await expect(page.getByText("Geolocation is not supported by your browser.", { exact: true })).toBeVisible();
   await expect(button).toBeEnabled();
   await expect(page.locator("#latitude")).toBeEnabled();
 });

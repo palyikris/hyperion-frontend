@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { Button } from "../components/shared/Button";
+import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import Gallery from "../components/features/upload/Gallery";
 import ImageModal from "../components/shared/ImageModal";
@@ -62,8 +61,6 @@ const VaultPage = () => {
       total_pages: 0,
     },
     isLoading,
-    isError,
-    refetch,
   } = useVault({
     search: search || undefined,
     status: (statusFilter as CardStatus) || undefined,
@@ -72,17 +69,10 @@ const VaultPage = () => {
     page_size: pageSize,
     page,
   });
+  const hasItems = data.image_items.length > 0 || data.video_items.length > 0;
 
   const deleteAllMutation = useDeleteAllVault();
   const { t } = useTranslation();
-  const hasItems = data.image_items.length > 0 || data.video_items.length > 0;
-
-  useEffect(() => {
-    if (!isLoading && !isError && page > Math.max(1, data.total_pages)) {
-      const frame = requestAnimationFrame(() => setPage(Math.max(1, data.total_pages)));
-      return () => cancelAnimationFrame(frame);
-    }
-  }, [data.total_pages, isLoading, isError, page]);
 
   const handleDeleteAll = () => {
     setShowDeleteAllModal(true);
@@ -110,15 +100,15 @@ const VaultPage = () => {
   return (
     <div className="relative min-h-screen overflow-hidden bg-hyperion-cream">
       <PageAtmosphere variant="vault" />
-      <div className="relative mx-auto w-full max-w-7xl px-6 pb-20 pt-12 sm:px-10">
+      <div className="page-shell relative mx-auto w-full max-w-7xl">
         <header className="flex flex-col items-start gap-4">
-          <div className="w-full flex justify-between items-start">
+          <div className="w-full flex flex-col gap-5 sm:flex-row sm:justify-between sm:items-start">
             <VaultHeader />
             {data.total > 0 && (
               <button
                 onClick={handleDeleteAll}
                 disabled={deleteAllMutation.isPending || isLoading}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-hyperion-burnt-orange/20 text-hyperion-burnt-orange hover:bg-hyperion-burnt-orange/30 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="flex shrink-0 min-h-11 items-center justify-center gap-2 px-4 py-2 rounded-lg bg-hyperion-burnt-orange/20 text-hyperion-burnt-orange hover:bg-hyperion-burnt-orange/30 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 title={t("vault.button.deleteAllTooltip", "Delete all media")}
                 id="delete-all-button"
               >
@@ -151,12 +141,7 @@ const VaultPage = () => {
           className="py-6"
         />
 
-        {isError ? (
-          <div role="alert" className="py-8 text-center text-hyperion-deep-sea">
-            <p>{t("vault.loadError", "Your vault could not be loaded. Please try again.")}</p>
-            <Button text={t("common.retry", "Try again")} onClick={() => void refetch()} fullWidth={false} className="mt-4" />
-          </div>
-        ) : hasItems ? (
+        {hasItems ? (
           <Gallery
             items={data.image_items}
             video_items={data.video_items}
@@ -172,7 +157,7 @@ const VaultPage = () => {
           onClose={handleCloseModal}
         />
 
-        {data.total_pages > 1 && (
+        {data.total_pages > 0 && (
           <VaultPagination
             currentPage={data.page}
             totalPages={data.total_pages}

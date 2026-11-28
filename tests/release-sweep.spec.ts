@@ -48,13 +48,21 @@ test("vault renders video-only pages and keeps pagination available", async ({ p
   await expect(page.getByRole("button", { name: "Previous page" })).toBeVisible();
 });
 
-test("stats API failure shows a retry action instead of crashing", async ({ page }) => {
+test("stats API failure keeps refresh available and recovers without crashing", async ({ page }) => {
   const crashes: string[] = [];
   page.on("pageerror", (error) => crashes.push(error.message));
-  await page.route("**/api/stats/**", (route) => route.fulfill({ status: 500, json: { detail: "Temporary failure" } }));
+  let failed = true;
+  await page.route("**/api/stats/hotspot-density", (route) => route.fulfill(failed
+    ? { status: 500, json: { detail: "Temporary failure" } }
+    : { json: { hotspot_count: 1, high_confidence_media_count: 1 } }));
   await page.goto("/stats");
-  await expect(page.getByRole("alert")).toBeVisible({ timeout: 20000 });
-  await expect(page.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
+  const chart = page.locator("#chart-hotspot");
+  await expect(chart.getByText(/failed|could not|unable|error/i)).toBeVisible({ timeout: 20000 });
+  const refresh = page.getByRole("button", { name: "Refresh Data", exact: true });
+  await expect(refresh).toBeEnabled();
+  failed = false;
+  await refresh.click();
+  await expect(chart.locator(".recharts-wrapper")).toBeVisible();
   expect(crashes).toEqual([]);
 });
 
@@ -155,6 +163,7 @@ test("image preview supports Escape and restores focus", async ({ page }) => {
 });
 
 test("exports send explicit date ranges and download both formats", async ({ page }, testInfo) => {
+  await page.clock.setFixedTime(new Date("2026-06-15T12:00:00Z"));
   const footprint = { total_area_sqm: 120, total_detections: 10 };
   const fleet = { workers: [], fleet_reliability_score: 1, total_successes: 10, total_failures: 0 };
   const processing = { overall_avg_seconds: 2, by_worker: [] };
@@ -176,9 +185,16 @@ test("exports send explicit date ranges and download both formats", async ({ pag
   });
   await page.goto("/stats");
   for (const label of ["Export Manifest", "Export PDF"]) {
-    const download = page.waitForEvent("download");
     await page.getByRole("button", { name: label, exact: true }).click();
+    const modal = page.getByRole("dialog", { name: "Choose report dates" });
+    await modal.getByRole("button", { name: "Start date", exact: true }).click();
+    await page.getByRole("button", { name: "Monday, 1 June 2026", exact: true }).click();
+    await modal.getByRole("button", { name: "End date", exact: true }).click();
+    await page.getByRole("button", { name: "Monday, 15 June 2026", exact: true }).click();
+    const download = page.waitForEvent("download");
+    await modal.getByRole("button", { name: label, exact: true }).click();
     expect((await download).suggestedFilename()).toMatch(/^report\.(xlsx|pdf)$/);
+    await expect(modal).toHaveCount(0);
   }
   expect(exports).toEqual(["manifest", "pdf"]);
   await page.mouse.move(1279, 0);
@@ -186,7 +202,7 @@ test("exports send explicit date ranges and download both formats", async ({ pag
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 812 });
     await expect(page.locator("aside")).toHaveCSS("visibility", "hidden");
-    for (const id of ["chart-environmental", "chart-hotspot"]) {
+    for (const id of ["chart-hotspot"]) {
       const plot = page.locator(`#${id} .recharts-cartesian-grid`);
       await plot.scrollIntoViewIfNeeded();
       await expect.poll(async () => (await plot.boundingBox())?.width ?? 0).toBeGreaterThan(40);

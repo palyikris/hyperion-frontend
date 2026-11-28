@@ -33,6 +33,7 @@ export class UploadPage extends BasePage {
 
   async goto() {
     await this.navigate("/upload");
+    await this.imageDropZone.waitFor({ state: "attached" });
   }
 
   async uploadImageFiles(filePaths: string[]) {
@@ -43,6 +44,9 @@ export class UploadPage extends BasePage {
       this.waitForResponseWithStatus("/api/upload/files", 201),
       this.imageUploadButton.click(),
     ]);
+    // Images are uploaded one by one; the first HTTP response is not the end
+    // of the batch. The selection disappears only after every upload succeeds.
+    await this.selectedImagesSection.waitFor({ state: "hidden", timeout: 120000 });
   }
 
   async uploadVideoFile(filePath: string) {
@@ -50,9 +54,10 @@ export class UploadPage extends BasePage {
     await this.selectedVideoSection.waitFor({ state: "visible" });
 
     await Promise.all([
-      this.waitForResponseWithStatus("/api/upload/video/complete/", 200),
+      this.waitForResponseWithStatus("/api/upload/video/complete", 200),
       this.videoUploadButton.click(),
     ]);
+    await this.selectedVideoSection.waitFor({ state: "hidden", timeout: 120000 });
   }
 
   async waitForResponseWithStatus(includeText: string, statusCode: number) {

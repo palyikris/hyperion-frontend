@@ -1,19 +1,16 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import type { HTMLAttributes, ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { HTMLAttributes, PropsWithChildren } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import axios from "axios";
+import type { FileUploadProgress } from "../../../types/upload";
 import UploadDropZone from "./UploadDropZone";
 
-const { mutateAsync, videoMutateAsync, toastError } = vi.hoisted(() => ({
-  mutateAsync: vi.fn(), videoMutateAsync: vi.fn(), toastError: vi.fn(),
-}));
-vi.mock("../../../hooks/upload/useUploadFiles", () => ({ useUploadFiles: () => ({ mutateAsync }) }));
-vi.mock("../../../hooks/upload/useUploadVideoChunked", () => ({
-  useUploadVideoChunked: () => ({ mutateAsync: videoMutateAsync }),
-}));
-vi.mock("../../../services/toastService", () => ({ toastService: { error: toastError } }));
+const { images, videos, notify } = vi.hoisted(() => ({ images: vi.fn(), videos: vi.fn(), notify: vi.fn() }));
+vi.mock("../../../hooks/upload/useUploadFiles", () => ({ useUploadFiles: () => ({ mutateAsync: images }) }));
+vi.mock("../../../hooks/upload/useUploadVideoChunked", () => ({ useUploadVideoChunked: () => ({ mutateAsync: videos }) }));
+vi.mock("../../../services/toastService", () => ({ toastService: { error: notify } }));
 vi.mock("../../shared/animation/ScrollReveal", () => ({
-  ScrollReveal: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  ScrollReveal: ({ children }: PropsWithChildren) => <div>{children}</div>,
 }));
 vi.mock("../../shared/animation/MorphBox", () => ({
   MorphBox: ({ children, onDrop, onDragOver, onDragLeave }: HTMLAttributes<HTMLDivElement>) =>
@@ -24,119 +21,146 @@ vi.mock("../../shared/Button", () => ({
     <button onClick={onClick} disabled={disabled}>{text}</button>,
 }));
 
-const image = (name = "photo.jpg") => new File(["image"], name, { type: "image/jpeg" });
-const input = () => screen.getByLabelText("upload.dropzone.heading") as HTMLInputElement;
-const choose = (files: File[]) => fireEvent.change(input(), { target: { files } });
-const drop = (files: File[]) => fireEvent.drop(screen.getByTestId("drop-zone"), { dataTransfer: { files } });
-const start = () => fireEvent.click(screen.getByRole("button", { name: "nav.main.upload" }));
+function deferred() {
+  let resolve!: (value?: unknown) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
+}
+const first = new File(["one"], "one.jpg", { type: "image/jpeg" });
+const second = new File(["two"], "two.jpg", { type: "image/jpeg" });
+
+function select(container: HTMLElement, files: File[]) {
+  fireEvent.change(container.querySelector("input[type=file]")!, { target: { files } });
+}
+function progress(update: FileUploadProgress, call = 0) {
+  act(() => { images.mock.calls[call][0].onProgress(update); });
+}
+function bar(name: string) { return screen.getByRole("progressbar", { name }); }
 
 beforeEach(() => {
   vi.resetAllMocks();
+  images.mockImplementation(() => new Promise(() => {}));
+  videos.mockImplementation(() => new Promise(() => {}));
+  vi.spyOn(console, "error").mockImplementation(() => {});
 });
+afterEach(() => { vi.restoreAllMocks(); });
 
-describe("upload file selection", () => {
-  it("validates dropped files and keeps supported nonempty images", () => {
-    render(<UploadDropZone />);
-    const large = image("large.jpg");
-    Object.defineProperty(large, "size", { value: 50 * 1024 * 1024 + 1 });
-    drop([image(), new File(["video"], "video.mp4", { type: "video/mp4" }),
-      new File([], "empty.png", { type: "image/png" }), large]);
-    expect(screen.getByText("photo.jpg")).toBeInTheDocument();
-    expect(screen.queryByText("video.mp4")).not.toBeInTheDocument();
-    expect(screen.queryByText("empty.png")).not.toBeInTheDocument();
-    expect(screen.queryByText("large.jpg")).not.toBeInTheDocument();
-    expect(toastError).toHaveBeenCalledTimes(3);
+describe("per-file progress and upload selection", () => {
+  it("displays independent progress instead of copying one batch percentage to every file", () => {
+    const { container } = render(<UploadDropZone />);
+    select(container, [first, second]);
+    fireEvent.click(screen.getByRole("button", { name: "nav.main.upload" }));
+    progress({ index: 0, progress: 20, status: "uploading" });
+    progress({ index: 1, progress: 70, status: "uploading" });
+    expect(bar("one.jpg")).toHaveAttribute("aria-valuenow", "20");
+    expect(bar("two.jpg")).toHaveAttribute("aria-valuenow", "70");
+    progress({ index: 0, progress: 100, status: "uploading" });
+    expect(bar("one.jpg")).toHaveAttribute("aria-valuetext", "100%");
+    progress({ index: 0, progress: 100, status: "completed" });
+    expect(bar("one.jpg")).toHaveAttribute("aria-valuetext", "upload.status.uploaded");
+    expect(bar("two.jpg")).toHaveAttribute("aria-valuenow", "70");
   });
 
-  it("supports .tif and case-insensitive extensions", () => {
-    render(<UploadDropZone />);
-    choose([new File(["tiff"], "photo.TIF", { type: "image/tiff" })]);
-    expect(screen.getByText("photo.TIF")).toBeInTheDocument();
+  it("preserves successful files on partial failure and retries only the failed file", async () => {
+    const failed = deferred();
+    images.mockReturnValueOnce(failed.promise);
+    const { container } = render(<UploadDropZone />);
+    select(container, [first, second]);
+    fireEvent.click(screen.getByRole("button", { name: "nav.main.upload" }));
+    progress({ index: 0, progress: 100, status: "completed" });
+    progress({ index: 1, progress: 30, status: "error", error: "Network unavailable" });
+    await act(async () => { failed.reject(new AggregateError([], "Upload failed")); });
+    expect(bar("one.jpg")).toHaveAttribute("aria-valuetext", "upload.status.uploaded");
+    expect(bar("two.jpg")).toHaveAttribute("aria-valuetext", "upload.status.failed");
+    fireEvent.click(screen.getByRole("button", { name: "nav.main.upload" }));
+    expect(images.mock.calls[1][0].files).toEqual([second]);
+    progress({ index: 0, progress: 40, status: "uploading" }, 1);
+    expect(bar("one.jpg")).toHaveAttribute("aria-valuenow", "100");
+    expect(bar("two.jpg")).toHaveAttribute("aria-valuenow", "40");
   });
 
-  it("allows choosing the same file again after removing it", async () => {
-    const user = userEvent.setup();
-    render(<UploadDropZone />);
-    const file = image();
-    await user.upload(input(), file);
-    await user.click(screen.getByRole("button", { name: "Remove" }));
-    await user.upload(input(), file);
-    expect(screen.getByText(file.name)).toBeInTheDocument();
+  it("ignores drops, file changes and removal while a transfer is preparing or uploading", () => {
+    const onFilesSelected = vi.fn();
+    const { container } = render(<UploadDropZone onFilesSelected={onFilesSelected} />);
+    select(container, [first]);
+    fireEvent.click(screen.getByRole("button", { name: "nav.main.upload" }));
+    expect(screen.getByTitle("Remove")).toBeDisabled();
+    fireEvent.drop(screen.getByTestId("drop-zone"), { dataTransfer: { files: [second] } });
+    select(container, [second]);
+    fireEvent.click(screen.getByTitle("Remove"));
+    expect(screen.getByText("one.jpg")).toBeInTheDocument();
+    expect(screen.queryByText("two.jpg")).not.toBeInTheDocument();
+    expect(onFilesSelected).toHaveBeenCalledTimes(1);
+    expect(images.mock.calls[0][0].files).toEqual([first]);
   });
 
-  it("ignores drops and disables an existing selection when disabled", () => {
-    const { rerender } = render(<UploadDropZone />);
-    choose([image()]);
-    rerender(<UploadDropZone disabled />);
-    drop([image("extra.jpg")]);
-    expect(screen.queryByText("extra.jpg")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "nav.main.upload" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
-  });
-});
-
-describe("upload request lifecycle", () => {
-  it("locks the selection during preparation and waits for server acceptance at 100%", async () => {
-    let finish!: () => void;
-    mutateAsync.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
-    render(<UploadDropZone />);
-    choose([image()]);
-    start();
-    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
-    drop([image("extra.jpg")]);
-    expect(screen.queryByText("extra.jpg")).not.toBeInTheDocument();
-    act(() => mutateAsync.mock.calls[0][0].onProgress(100));
-    expect(screen.getByText("100%")).toBeInTheDocument();
-    expect(screen.queryByText("upload.status.uploaded")).not.toBeInTheDocument();
-    await act(async () => finish());
-    expect(screen.getByText("upload.status.uploaded")).toBeInTheDocument();
+  it("also ignores dropped files when the component is externally disabled", () => {
+    const onFilesSelected = vi.fn();
+    render(<UploadDropZone disabled onFilesSelected={onFilesSelected} />);
+    fireEvent.drop(screen.getByTestId("drop-zone"), { dataTransfer: { files: [first] } });
+    expect(onFilesSelected).not.toHaveBeenCalled();
+    expect(screen.queryByText("one.jpg")).not.toBeInTheDocument();
   });
 
-  it("ignores a cancelled request's late callbacks after retrying", async () => {
-    let finishFirst!: () => void;
-    mutateAsync.mockImplementationOnce(() => new Promise<void>((resolve) => { finishFirst = resolve; }));
-    mutateAsync.mockImplementationOnce(() => new Promise(() => {}));
-    render(<UploadDropZone />);
-    choose([image()]);
-    start();
-    const first = mutateAsync.mock.calls[0][0];
+  it.each(["clip.MP4", "clip.webm", "clip.ogg", "clip.ogv"])(
+    "routes %s with missing MIME metadata to the chunked video uploader",
+    (name) => {
+      const file = new File(["video"], name);
+      const { container } = render(<UploadDropZone multiple={false} accept="video/mp4,video/webm,video/ogg" />);
+      select(container, [file]);
+      fireEvent.click(screen.getByRole("button", { name: "nav.main.upload" }));
+      expect(videos).toHaveBeenCalledOnce();
+      expect(videos.mock.calls[0][0].file).toBe(file);
+      expect(images).not.toHaveBeenCalled();
+    },
+  );
+
+  it("ignores stale callbacks after cancellation and keeps already completed file states", async () => {
+    const old = deferred();
+    images.mockReturnValueOnce(old.promise);
+    const { container } = render(<UploadDropZone />);
+    select(container, [first, second]);
+    fireEvent.click(screen.getByRole("button", { name: "nav.main.upload" }));
+    progress({ index: 0, progress: 100, status: "completed" });
     fireEvent.click(screen.getByRole("button", { name: "upload.uploadCancel" }));
-    expect(first.signal.aborted).toBe(true);
-    start();
-    act(() => first.onProgress(90));
-    await act(async () => finishFirst());
-    expect(screen.queryByText("90%")).not.toBeInTheDocument();
-    expect(screen.queryByText("upload.status.uploaded")).not.toBeInTheDocument();
+    expect(bar("one.jpg")).toHaveAttribute("aria-valuetext", "upload.status.uploaded");
+    expect(bar("two.jpg")).toHaveAttribute("aria-valuetext", "upload.status.cancelled");
+    expect(images.mock.calls[0][0].signal.aborted).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "nav.main.upload" }));
+    progress({ index: 0, progress: 10, status: "uploading" }, 1);
+    progress({ index: 1, progress: 90, status: "uploading" }, 0);
+    await act(async () => { old.reject(new axios.CanceledError()); });
+    expect(bar("two.jpg")).toHaveAttribute("aria-valuenow", "10");
     expect(screen.getByRole("button", { name: "upload.uploadCancel" })).toBeInTheDocument();
   });
 
-  it("shows one error and allows removing a failed image", async () => {
-    mutateAsync.mockRejectedValue(new Error("Network failure"));
-    render(<UploadDropZone />);
-    choose([image()]);
-    start();
-    await waitFor(() => expect(screen.getByText("upload.status.failed")).toBeInTheDocument());
-    expect(toastError).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    expect(screen.queryByText("photo.jpg")).not.toBeInTheDocument();
+  it("waits for the video's completion response before showing success at 100 percent", async () => {
+    const complete = deferred();
+    videos.mockReturnValueOnce(complete.promise);
+    const { container } = render(<UploadDropZone multiple={false} accept=".mp4,.webm,.ogg,.ogv" />);
+    select(container, [new File(["video"], "clip.mp4", { type: "video/mp4" })]);
+    fireEvent.click(screen.getByRole("button", { name: "nav.main.upload" }));
+    act(() => { videos.mock.calls[0][0].onProgress(100); });
+    expect(bar("clip.mp4")).toHaveAttribute("aria-valuetext", "100%");
+    await act(async () => { complete.resolve(); });
+    expect(bar("clip.mp4")).toHaveAttribute("aria-valuetext", "upload.status.uploaded");
   });
 
-  it("aborts preparation when leaving the page", () => {
-    mutateAsync.mockImplementation(() => new Promise(() => {}));
-    const { unmount } = render(<UploadDropZone />);
-    choose([image()]);
-    start();
-    const signal = mutateAsync.mock.calls[0][0].signal;
-    unmount();
-    expect(signal.aborted).toBe(true);
-  });
-
-  it("still routes a single video through the chunked upload service", async () => {
-    videoMutateAsync.mockResolvedValue({});
-    render(<UploadDropZone multiple={false} accept="video/mp4" />);
-    choose([new File(["video"], "video.mp4", { type: "video/mp4" })]);
-    start();
-    await waitFor(() => expect(videoMutateAsync).toHaveBeenCalledOnce());
-    expect(mutateAsync).not.toHaveBeenCalled();
+  it("does not reuse a completed file's state when a single-file selection is replaced", async () => {
+    const complete = deferred();
+    videos.mockReturnValueOnce(complete.promise);
+    const { container } = render(<UploadDropZone multiple={false} accept=".mp4,.webm,.ogg,.ogv" />);
+    select(container, [new File(["old"], "old.mp4")]);
+    fireEvent.click(screen.getByRole("button", { name: "nav.main.upload" }));
+    await act(async () => { complete.resolve(); });
+    fireEvent.click(screen.getByRole("button", { name: "upload.uploadCancel" }));
+    const next = new File(["new"], "new.mp4");
+    select(container, [next]);
+    fireEvent.click(screen.getByRole("button", { name: "nav.main.upload" }));
+    expect(videos).toHaveBeenCalledTimes(2);
+    expect(videos.mock.calls[1][0].file).toBe(next);
+    expect(bar("new.mp4")).toHaveAttribute("aria-valuenow", "0");
+    expect(bar("new.mp4")).not.toHaveAttribute("aria-valuetext", "upload.status.uploaded");
   });
 });

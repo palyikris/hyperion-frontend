@@ -6,7 +6,7 @@ for (const height of [900, 720, 600, 480]) {
     await page.goto("/dashboard");
     await expect(page.getByText("System overview and key metrics")).toBeVisible();
     await page.mouse.move(1000, 100);
-    const sidebar = page.locator("#main-sidebar");
+    const sidebar = page.locator("#main-navigation");
     const navigation = sidebar.getByRole("navigation");
     await expect(sidebar).toHaveCSS("width", "80px");
 
@@ -34,12 +34,13 @@ for (const height of [900, 720, 600, 480]) {
       expect(hit).toBe(true);
     }
     const logout = sidebar.getByRole("button", { name: "Logout", exact: true });
+    await logout.scrollIntoViewIfNeeded();
     const logoutBounds = (await logout.boundingBox())!;
     expect(logoutBounds.y + logoutBounds.height).toBeLessThanOrEqual(height);
     await sidebar.screenshot({ path: testInfo.outputPath(`collapsed-${height}.png`) });
 
     await sidebar.hover();
-    await expect(sidebar).toHaveCSS("width", "256px");
+    await expect(sidebar).toHaveCSS("width", "288px");
     await assertNoHorizontalScrollbar();
     await expect(navigation.getByRole("link", { name: "Vault", exact: true })).toBeVisible();
     await sidebar.screenshot({ path: testInfo.outputPath(`expanded-${height}.png`) });
@@ -48,10 +49,10 @@ for (const height of [900, 720, 600, 480]) {
 
 test("keyboard expansion reveals navigation labels and settings", async ({ page }) => {
   await page.goto("/dashboard");
-  const sidebar = page.locator("#main-sidebar");
+  const sidebar = page.locator("#main-navigation");
   const vault = sidebar.getByRole("link", { name: "Vault", exact: true });
   await vault.focus();
-  await expect(sidebar).toHaveCSS("width", "256px");
+  await expect(sidebar).toHaveCSS("width", "288px");
   await expect(vault.locator("span")).toHaveCSS("opacity", "1");
   await expect(sidebar.getByRole("link", { name: "Go to Settings" })).toBeVisible();
   await vault.press("Enter");

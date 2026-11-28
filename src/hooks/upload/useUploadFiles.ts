@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { uploadService } from "../../services/uploadService";
-import { invalidateMediaQueries } from "../../utils/invalidateMediaQueries";
+import type { FileUploadProgress } from "../../types/upload";
 
 export const useUploadFiles = () => {
   const queryClient = useQueryClient();
@@ -12,11 +12,11 @@ export const useUploadFiles = () => {
       signal,
     }: {
       files: File[];
-      onProgress?: (progress: number) => void;
+      onProgress?: (update: FileUploadProgress) => void;
       signal?: AbortSignal;
     }) => uploadService.uploadFiles(files, onProgress, signal),
-    onSuccess: () => {
-      void invalidateMediaQueries(queryClient);
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["upload", "recent-gallery"] });
     },
   });
 };

@@ -19,9 +19,9 @@ for (const width of [1280, 375]) {
     } }));
 
     for (const [path, ready] of [
-      ["/dashboard", "#main-sidebar"], ["/map", ".leaflet-container"],
+      ["/dashboard", "#main-navigation"], ["/map", ".leaflet-container"],
       ["/upload", 'input[type="file"]'], ["/vault", 'input[type="text"]'],
-      ["/stats", "#chart-environmental .recharts-wrapper"], ["/settings", "#full-name"],
+      ["/stats", "#chart-hotspot .recharts-wrapper"], ["/settings", "#full-name"],
       ["/lab/visual-image", "#latitude"],
     ]) {
       await page.goto(path);

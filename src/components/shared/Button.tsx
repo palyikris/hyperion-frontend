@@ -7,6 +7,7 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   theme?: "primary" | "info" | "danger" | "surface";
   size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
+  ariaLabel?: string;
   ref?: Ref<HTMLButtonElement>;
 };
 
@@ -20,6 +21,7 @@ export const Button = ({
   theme = "primary",
   size = "lg",
   fullWidth = true,
+  ariaLabel,
   ...props
 }: ButtonProps) => {
   const iconOnly = text.trim().length === 0;
@@ -35,9 +37,10 @@ export const Button = ({
       {...props}
       type={type}
       disabled={disabled}
-      className={`hyperion-button hyperion-button--${size} ${iconOnly ? "hyperion-icon-button" : fullWidth ? "w-full" : "w-auto"} ${themeClasses[theme]} ${className}`}
+      aria-label={props["aria-label"] ?? ariaLabel}
+      className={`hyperion-button hyperion-button--${size} max-w-full ${iconOnly ? "hyperion-icon-button" : fullWidth ? "w-full" : "w-auto"} ${themeClasses[theme]} ${className}`}
     >
-      {!iconOnly && <span>{text}</span>}
+      {!iconOnly && <span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>}
       {icon && (
         <span
           aria-hidden="true"

@@ -52,7 +52,7 @@ const NavMenuLinks: React.FC<NavMenuLinksProps> = ({
             }
           }}
           onMouseEnter={() => onHover(link.labelKey)}
-          className={`relative flex shrink-0 items-center gap-4 p-3 rounded-xl transition-all w-full group/item
+          className={`relative flex items-center gap-4 p-3 rounded-xl transition-all w-full group/item
           ${
             link.isActive
               ? "bg-hyperion-forest text-hyperion-sage-mint"
@@ -74,7 +74,7 @@ const NavMenuLinks: React.FC<NavMenuLinksProps> = ({
 
           <link.icon className="min-w-[24px] w-6 h-6 shrink-0" />
           <span
-            className={`min-w-0 truncate transition-opacity duration-300 font-medium whitespace-nowrap ${
+            className={`transition-opacity duration-300 font-medium whitespace-nowrap ${
               isOpen
                 ? "opacity-100"
                 : "opacity-0 group-hover/sidebar:opacity-100 group-focus-within/sidebar:opacity-100"

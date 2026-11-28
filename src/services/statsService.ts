@@ -15,15 +15,10 @@ import type {
 
 type LanguageCode = "en" | "hu";
 
-const getReportDates = (days: number) => {
-  const end = new Date();
-  const start = new Date(end);
-  start.setUTCDate(start.getUTCDate() - days + 1);
-  return {
-    start_date: start.toISOString().slice(0, 10),
-    end_date: end.toISOString().slice(0, 10),
-  };
-};
+export interface ReportDateRange {
+  startDate: string;
+  endDate: string;
+}
 
 interface CleanupManifestExportResult {
   blob: Blob;
@@ -72,7 +67,7 @@ const getResponseHeader = (
 
 const resolveManifestFilename = (
   headers: RawAxiosResponseHeaders | AxiosResponseHeaders,
-  days: number,
+  range: ReportDateRange,
 ): string => {
   const reportFilename = getResponseHeader(headers, "x-report-filename");
   if (reportFilename) {
@@ -86,7 +81,7 @@ const resolveManifestFilename = (
     return parsedFileName;
   }
 
-  return `hyperion-cleanup-manifest-${days}d.xlsx`;
+  return `hyperion-cleanup-manifest-${range.startDate}_${range.endDate}.xlsx`;
 };
 
 interface EnvironmentalFootprintApiResponse {
@@ -174,6 +169,8 @@ const mapMeanTimeToProcess = (
   }));
 
   return {
+    // Full pipeline latency includes stages outside the worker's interval.
+    // Preserve the server aggregate instead of recalculating a different metric.
     overallAvgSeconds: data.overall_avg_seconds,
     byWorker,
   };
@@ -300,31 +297,31 @@ export const statsService = {
   },
 
   exportCleanupManifest: async (
-    days = 30,
+    range: ReportDateRange,
     language: LanguageCode = "en",
   ): Promise<CleanupManifestExportResult> => {
     const response = await api.get<Blob>("/stats/reports/manifest", {
-      params: { ...getReportDates(days), language },
+      params: { start_date: range.startDate, end_date: range.endDate, language },
       responseType: "blob",
     });
 
     return {
       blob: response.data,
-      filename: resolveManifestFilename(response.headers, days),
+      filename: resolveManifestFilename(response.headers, range),
     };
   },
 
   exportCleanupManifestPdf: async (
-    days = 30,
+    range: ReportDateRange,
     language: LanguageCode = "en",
   ): Promise<CleanupManifestExportResult> => {
     const response = await api.get<Blob>("/stats/reports/pdf", {
-      params: { ...getReportDates(days), language },
+      params: { start_date: range.startDate, end_date: range.endDate, language },
       responseType: "blob",
     });
 
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const fallbackFilename = `hyperion-stats-report-${timestamp}.pdf`;
+    const fallbackFilename = `hyperion-stats-report-${range.startDate}_${range.endDate}-${timestamp}.pdf`;
     const filename =
       getResponseHeader(response.headers, "x-report-filename") ||
       fallbackFilename;

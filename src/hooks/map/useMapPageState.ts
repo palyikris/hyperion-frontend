@@ -9,8 +9,7 @@ import { getStoredMapViewport } from "../../utils/map/mapViewport";
 import { areMapFiltersEqual } from "../../utils/map/mapFilters";
 import { toastService } from "../../services/toastService";
 import type { MapFiltersFormData } from "../../schemas/map/filters";
-import type { MapItem } from "../../types/map";
-import { convertVideoDetectionToMapItem } from "../../types/map";
+import { convertVideoDetectionToMapItem, type MapItem } from "../../types/map";
 import type { ViewportState } from "../../components/features/map/MapViewportEvents";
 
 type ViewMode = "markers" | "heatmap" | "grid";
@@ -65,7 +64,7 @@ export function useMapPageState() {
   const debouncedFilters = useDebounce(filters, 350);
   const debouncedViewport = useDebounce(viewportState, 150);
 
-  const { data, isLoading, isFetching, isError, dataUpdatedAt, refetch } =
+  const { data, isLoading, isFetching, isError, refetch, dataUpdatedAt } =
     useMapData(debouncedFilters);
 
   const heatmapPoints = useMemo(() => {
@@ -102,7 +101,11 @@ export function useMapPageState() {
     const detections = data?.video_detections
       ? Object.values(data.video_detections)
           .flat()
-          .map(convertVideoDetectionToMapItem)
+          .map((det) => ({
+            ...convertVideoDetectionToMapItem(det),
+            // Grid entries need the individual detection's unique ID.
+            id: det.id,
+          }))
       : [];
     return [...items, ...detections];
   }, [data]);
