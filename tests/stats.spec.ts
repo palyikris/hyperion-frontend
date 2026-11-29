@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { test, expect, testUser } from "./fixtures";
 
+test.use({ timezoneId: "Europe/Budapest" });
+
 async function mockStats(page: Page) {
   const responses: Record<string, unknown> = {
     "fun-facts": { facts: [] },
@@ -23,6 +25,24 @@ async function mockStats(page: Page) {
   });
 }
 
+test("exports default windows in both formats using the local calendar date", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-03-29T22:15:00Z"));
+  await mockStats(page);
+  await page.goto("/stats");
+  for (const [label, endpoint, start] of [
+    ["Export Manifest", "manifest", "2026-02-28"],
+    ["Export PDF", "pdf", "2026-03-23"],
+  ]) {
+    await page.getByRole("button", { name: label, exact: true }).click();
+    const request = page.waitForRequest(request => new URL(request.url()).pathname === `/api/stats/reports/${endpoint}`);
+    const download = page.waitForEvent("download");
+    await page.getByRole("dialog", { name: "Choose report dates" }).getByRole("button", { name: label, exact: true }).click();
+    const params = new URL((await request).url()).searchParams;
+    expect(Object.fromEntries(params)).toEqual({ start_date: start, end_date: "2026-03-30", language: "en" });
+    await download;
+  }
+});
+
 test("exports selected calendar dates in both formats without a browser date picker", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 960 });
   await page.clock.setFixedTime(new Date("2026-06-15T12:00:00Z"));
@@ -34,7 +54,7 @@ test("exports selected calendar dates in both formats without a browser date pic
     await page.getByRole("button", { name: label, exact: true }).click();
     const modal = page.getByRole("dialog", { name: "Choose report dates" });
     await expect(page.locator('input[type="date"]')).toHaveCount(0);
-    await expect(modal.getByRole("button", { name: label, exact: true })).toBeDisabled();
+    await expect(modal.getByRole("button", { name: label, exact: true })).toBeEnabled();
     await modal.getByRole("button", { name: "Start date", exact: true }).click();
     await page.getByRole("button", { name: "Monday, 1 June 2026", exact: true }).click();
     await modal.getByRole("button", { name: "End date", exact: true }).click();
@@ -78,7 +98,7 @@ test("keeps the custom calendar usable on mobile and localizes it in Hungarian",
   await modal.getByRole("button", { name: "Záró dátum", exact: true }).click();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
-  await expect(modal.getByRole("button", { name: "Záró dátum", exact: true })).toContainText("2026. jún. 2.");
+  await expect(modal.getByRole("button", { name: "Záró dátum", exact: true })).toContainText("2026. jún. 16.");
   await expect(modal.getByRole("button", { name: "PDF exportálása", exact: true })).toBeEnabled();
   await modal.getByRole("button", { name: "Kezdő dátum", exact: true }).click();
   await modal.getByRole("heading").click();

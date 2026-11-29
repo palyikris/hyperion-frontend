@@ -3,6 +3,7 @@ import type { SubmitHandler, UseFormHandleSubmit, UseFormRegister } from "react-
 import { useTranslation } from "react-i18next";
 import { InputField } from "../../shared/InputField";
 import { Button } from "../../shared/Button";
+import { ActionBar } from "../../shared/ActionBar";
 import type { LabMetadataFormData } from "../../../schemas/lab/media";
 
 type LocationFormProps = {
@@ -91,28 +92,33 @@ const LocationForm = ({
         />
       </fieldset>
 
-      <div className="lab-actions action-grid">
-        <Button
+      <ActionBar
+        className="lab-actions"
+        label={t("lab.page.location", "Location")}
+        moreLabel={t("lab.form.more_actions", "More actions")}
+        primary={<Button
           type="submit"
           text={
             t("lab.form.save", "Save metadata") + (isUpdatePending ? "..." : "")
           }
           icon={<Save className="h-4 w-4 text-white" />}
-          className="px-6"
+          size="sm"
+          fullWidth={false}
           disabled={!id || !isDirty || isSubmitting || isUpdatePending}
           id="save-minimap-location-btn"
-        />
+        />}
+      >
         <Button
           type="button"
           theme="info"
           text={t("lab.form.reset", "Reset")}
           icon={<RotateCcw className="h-4 w-4" />}
           onClick={onReset}
-          className="px-6"
+          size="sm"
           disabled={isSubmitting || isUpdatePending}
           id="reset-minimap-location-btn"
         />
-      </div>
+      </ActionBar>
     </form>
   );
 };

@@ -73,6 +73,18 @@ Map address and city search uses Photon for partial-name suggestions (for exampl
 `kecskem` → `Kecskemét`). It defaults to `https://photon.komoot.io/api/`;
 set `VITE_GEOCODING_URL` to use another Photon instance.
 
+During `npm run dev`, an absolute `VITE_API_BASE_URL` is forwarded through the
+local Vite server at `/api`, including authentication cookies and upload
+WebSockets. This lets the local app use an existing backend without adding
+localhost to the production backend's trusted frontend origins. Requests from
+other browser origins are rejected by the local proxy. Production builds keep
+using the configured API URL directly.
+
+If the backend validates a particular origin (for example, behind a TLS
+terminating proxy), set `DEV_API_ORIGIN` in `.env.local` to an origin it trusts.
+This setting is used only by the development proxy and is not exposed to the
+browser or included in production builds.
+
 ## Backend contract
 
 The frontend uses `withCredentials: true` in Axios, so backend CORS must allow credentials.

@@ -326,6 +326,48 @@ body, html {
   overflow-wrap: anywhere;
 }
 
+/* Keep the waves visible on the collapsed rail without taking space from icons.
+   The surface is separate from scrolling so short screens retain the outline. */
+.sidenav {
+  --sidenav-wave-width: clamp(1.5rem, 30%, 3rem);
+}
+
+/* Follow the rail's animated width; switching padding on hover squeezes links. */
+.sidenav-inset {
+  padding-right: clamp(1.5rem, 16.6667%, 3rem);
+}
+
+.sidenav-surface {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--color-hyperion-deep-sea);
+  filter: drop-shadow(4px 0 8px rgb(0 0 0 / 12%));
+}
+
+.sidenav-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(var(--sidenav-wave-width) - 1px) 0 0;
+  background: currentColor;
+}
+
+.sidenav-wave {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--sidenav-wave-width);
+  height: 100%;
+}
+
+.sidenav-scroll {
+  scrollbar-width: none;
+}
+
+.sidenav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 .auth-card {
   border-radius: clamp(1.5rem, 4vw, 3rem) !important;
 }
@@ -365,8 +407,14 @@ body, html {
 }
 
 .stats-chart {
+  isolation: isolate;
   border-radius: clamp(1rem, 5cqi, 3rem) !important;
   padding: clamp(1rem, 4cqi, 2rem);
+}
+
+.stats-chart > .pointer-events-none {
+  z-index: -1;
+  opacity: 0.35;
 }
 
 .stats-metrics {

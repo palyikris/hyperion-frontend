@@ -159,7 +159,7 @@ type PageAtmosphereProps = {
 };
 
 const PageAtmosphere = ({ variant }: PageAtmosphereProps) => (
-  <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-clip">
+  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-clip">
     {atmosphereConfigs[variant].map((blob, index) => (
       <Blob key={`${variant}-blob-${index}`} {...blob} />
     ))}

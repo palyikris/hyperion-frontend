@@ -49,6 +49,7 @@ test("saving detections preserves an unsaved location draft", async ({ page }) =
   await expect(canvas).toBeVisible();
   const bounds = (await canvas.boundingBox())!;
   await canvas.click({ position: { x: bounds.width * 0.2, y: bounds.height * 0.2 } });
+  await page.locator(".lab-actions").first().getByRole("button", { name: "More actions" }).click();
   await page.locator("#delete-selected-detection-btn").click();
   const refreshed = page.waitForResponse("**/api/lab/image/draft-image");
   await page.locator("#save-detections-btn").click();
@@ -82,6 +83,7 @@ test("cleaning the last detection on a video returns to the vault", async ({ pag
   }));
   await page.goto("/lab/clean-frame");
   await expect(page.locator("#add-detection-btn")).toBeEnabled();
+  await page.locator(".lab-actions").first().getByRole("button", { name: "More actions" }).click();
   await page.getByRole("button", { name: "Mark all clean", exact: true }).click();
   await expect(page).toHaveURL(/\/vault$/);
   await expect(page.getByText("This media could not be loaded.", { exact: false })).toHaveCount(0);

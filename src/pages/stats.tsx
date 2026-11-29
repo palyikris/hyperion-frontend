@@ -72,6 +72,8 @@ const StatsPage = () => {
               onClick={onRefreshData}
               disabled={isRefreshing}
               theme="info"
+              size="sm"
+              fullWidth={false}
               icon={<RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />}
               animateIcon={false}
               ariaLabel={isRefreshing ? `${t("stats.command.refresh", "Refresh Data")}...` : t("stats.command.refresh", "Refresh Data")}

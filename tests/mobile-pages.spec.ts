@@ -15,9 +15,10 @@ for (const language of ['en', 'hu']) {
         await page.goto('/lab/responsive-0');
         const canvas = page.locator('.konvajs-content canvas').first();
         await expect(canvas).toBeVisible();
-        const add = await page.locator('#add-detection-btn').boundingBox();
-        const clean = await page.locator('#mark-all-clean-btn').boundingBox();
-        expect(Math.abs(add!.y - clean!.y)).toBeLessThan(1);
+        await expect(page.locator('#add-detection-btn')).toBeVisible();
+        await expect(page.locator('#save-detections-btn')).toBeVisible();
+        await expect(page.locator('#mark-all-clean-btn')).toHaveCount(0);
+        await expect(page.locator('.lab-actions').first().getByRole('button')).toHaveCount(3);
         expect((await page.locator('.lab-minimap').boundingBox())!.height).toBeLessThan(250);
         const lat = await page.locator('#latitude').boundingBox();
         const lng = await page.locator('#longitude').boundingBox();

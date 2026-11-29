@@ -9,6 +9,7 @@ import DetectionDetailsPanel from "./DetectionDetailsPanel";
 import ZoomableContainer from "./ZoomableContainer";
 import ConfidenceFilter from "./ConfidenceFilter";
 import { Button } from "../../shared/Button";
+import { ActionBar } from "../../shared/ActionBar";
 import { useUpdateMedia } from "../../../hooks/lab/useUpdateMedia";
 import { useNavigate } from "react-router-dom";
 import { useIsMutating } from "@tanstack/react-query";
@@ -428,8 +429,11 @@ const DetectionsEditor = ({
         )}
       </div>
 
-      <div className="lab-actions action-grid mt-4">
-        <Button
+      <ActionBar
+        className="lab-actions mt-4"
+        label={t("lab.form.detection_actions", "Detection actions")}
+        moreLabel={t("lab.form.more_actions", "More actions")}
+        leading={<Button
           type="button"
           text={
             isDrawingMode
@@ -437,7 +441,8 @@ const DetectionsEditor = ({
               : t("lab.form.add_detection", "Add Detection")
           }
           icon={!isDrawingMode && <PlusSquare className="h-4 w-4" />}
-          className="px-6"
+          size="sm"
+          fullWidth={false}
           theme="info"
           onClick={() => {
             if (isSaving || savingRef.current) return;
@@ -446,15 +451,26 @@ const DetectionsEditor = ({
           }}
           id="add-detection-btn"
           disabled={isSaving}
-        />
-
+        />}
+        primary={<Button
+          type="button"
+          text={updateMediaMutation.isPending ? t("lab.form.saving", "Saving…") : t("common.save", "Save")}
+          ariaLabel={t("lab.form.save_detections", "Save detections")}
+          icon={<Save className="h-4 w-4" />}
+          size="sm"
+          fullWidth={false}
+          disabled={!mediaId || !hasDirtyDetections || isSaving || updateMediaMutation.isPending}
+          onClick={handleSaveDetections}
+          id="save-detections-btn"
+        />}
+      >
         {selectedId && !isDrawingMode && (
           <Button
             type="button"
             text={t("lab.form.mark_clean", "Mark clean")}
             icon={<Check className="h-4 w-4 text-white" />}
             onClick={() => { void handleMarkClean(); }}
-            className="px-6"
+            size="sm"
             id="mark-clean-detection-btn"
             disabled={!parentMediaId || isSaving}
           />
@@ -466,7 +482,7 @@ const DetectionsEditor = ({
             text={t("lab.form.delete_selected", "Delete")}
             icon={<Trash2 className="h-4 w-4 text-white" />}
             onClick={handleDeleteSelected}
-            className="px-6"
+            size="sm"
             theme="danger"
             id="delete-selected-detection-btn"
             disabled={isSaving}
@@ -478,26 +494,10 @@ const DetectionsEditor = ({
           text={t("lab.form.mark_all_clean", "Mark all clean")}
           icon={<CheckCheck className="h-4 w-4" />}
           onClick={() => { void handleMarkClean(true); }}
-          className="px-6"
+          size="sm"
           id="mark-all-clean-btn"
           theme="info"
           disabled={!parentMediaId || isSaving || !hasMediaDetections}
-        />
-
-
-        <Button
-          type="button"
-          text={
-            t("lab.form.save_detections", "Save detections") +
-            (updateMediaMutation.isPending ? "..." : "")
-          }
-          icon={<Save className="h-4 w-4 text-white" />}
-          className="px-6"
-          disabled={
-            !mediaId || !hasDirtyDetections || isSaving || updateMediaMutation.isPending
-          }
-          onClick={handleSaveDetections}
-          id="save-detections-btn"
         />
         <Button
           type="button"
@@ -505,11 +505,11 @@ const DetectionsEditor = ({
           text={t("lab.form.reset", "Reset")}
           icon={<RotateCcw className="h-4 w-4" />}
           onClick={handleResetDetections}
-          className="px-6"
+          size="sm"
           disabled={isSaving || updateMediaMutation.isPending}
           id="reset-detections-btn"
         />
-      </div>
+      </ActionBar>
     </div>
   );
 };

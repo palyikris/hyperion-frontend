@@ -463,6 +463,7 @@
     }
   },
   "common": {
+    "save": "Mentés",
     "close": "Bezárás",
     "closeFilters": "Szűrők bezárása",
     "openInLab": "Megnyitás a laborban",

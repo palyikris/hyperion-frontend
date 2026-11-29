@@ -9,7 +9,7 @@ export type BlobProps = {
 const Blob = ({ color, size, position, shape, blur }: BlobProps) => (
   <div
     aria-hidden="true"
-    className={`pointer-events-none absolute ${size} ${position} ${color} ${blur ?? ""}`}
+    className={`pointer-events-none absolute -z-10 opacity-40 ${size} ${position} ${color} ${blur ?? ""}`}
     style={{ borderRadius: shape }}
   />
 );

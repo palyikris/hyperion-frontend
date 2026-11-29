@@ -10,10 +10,6 @@ const { patch, markClean } = vi.hoisted(() => ({ patch: vi.fn(), markClean: vi.f
 vi.mock("../../../services/mediaService", () => ({ mediaService: { patchMedia: patch, markClean } }));
 vi.mock("../../../services/toastService", () => ({ toastService: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("./ZoomableContainer", () => ({ default: ({ children }: PropsWithChildren) => <div>{children}</div> }));
-vi.mock("../../shared/Button", () => ({
-  Button: ({ text, onClick, disabled, id }: { text: string; onClick: () => void; disabled?: boolean; id?: string }) =>
-    <button id={id} onClick={onClick} disabled={disabled}>{text}</button>,
-}));
 vi.mock("../../shared/SearchableSelectField", () => ({
   default: ({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) =>
     <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
@@ -47,6 +43,11 @@ function setup(overrides: Partial<React.ComponentProps<typeof DetectionsDisplay>
 }
 function shown(): Detection[] { return JSON.parse(screen.getByTestId("detections").textContent!); }
 function save() { fireEvent.click(document.querySelector("#save-detections-btn")!); }
+function more() {
+  const trigger = screen.getByRole("button", { name: "More actions" });
+  if (trigger.getAttribute("aria-expanded") !== "true") fireEvent.click(trigger);
+}
+function clean(label: string) { more(); fireEvent.click(screen.getByRole("button", { name: label })); }
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
@@ -56,9 +57,11 @@ describe("marking detections clean", () => {
   it("offers Mark clean only for a selection and persists it immediately", async () => {
     setup();
     expect(screen.queryByText("Mark clean")).not.toBeInTheDocument();
-    expect(screen.getByText("Mark all clean")).toBeEnabled();
+    expect(screen.queryByText("Mark all clean")).not.toBeInTheDocument();
+    more();
+    expect(screen.getByRole("button", { name: "Mark all clean" })).toBeEnabled();
     fireEvent.click(screen.getByText("select first"));
-    fireEvent.click(screen.getByText("Mark clean"));
+    clean("Mark clean");
     await waitFor(() => expect(shown()).toEqual([]));
     expect(markClean).toHaveBeenCalledWith("media-1", detection.id);
     expect(patch).not.toHaveBeenCalled();
@@ -71,7 +74,7 @@ describe("marking detections clean", () => {
     fireEvent.click(screen.getByText("select last"));
     fireEvent.change(screen.getByLabelText("Label"), { target: { value: "Metal" } });
     fireEvent.click(screen.getByText("select first"));
-    fireEvent.click(screen.getByText("Mark clean"));
+    clean("Mark clean");
     await waitFor(() => expect(shown()).toHaveLength(1));
     expect(shown()[0]).toMatchObject({ id: other.id, label: "Metal" });
     expect(document.querySelector("#save-detections-btn")).toBeEnabled();
@@ -85,7 +88,7 @@ describe("marking detections clean", () => {
   it("marks the entire media clean and clears the draft without requiring a selection", async () => {
     setup();
     fireEvent.click(screen.getByText("draw new"));
-    fireEvent.click(screen.getByText("Mark all clean"));
+    clean("Mark all clean");
     await waitFor(() => expect(shown()).toEqual([]));
     expect(markClean).toHaveBeenCalledWith("media-1", undefined);
     expect(patch).not.toHaveBeenCalled();
@@ -94,7 +97,7 @@ describe("marking detections clean", () => {
 
   it("uses the parent video ID for Mark all clean", async () => {
     const { client } = setup({ mediaId: detection.id, parentMediaId: "parent-video", item_type: "video" });
-    fireEvent.click(screen.getByText("Mark all clean"));
+    clean("Mark all clean");
     await waitFor(() => expect(markClean).toHaveBeenCalledWith("parent-video", undefined));
     await waitFor(() => expect(client.isMutating()).toBe(0));
   });
@@ -104,19 +107,21 @@ describe("marking detections clean", () => {
     markClean.mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }));
     setup();
     fireEvent.click(screen.getByText("select first"));
-    fireEvent.click(screen.getByText("Mark clean"));
-    await waitFor(() => expect(screen.getByText("Mark all clean")).toBeDisabled());
+    clean("Mark clean");
+    more();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Mark all clean" })).toBeDisabled());
     expect(screen.getByText("draw new")).toBeDisabled();
     await act(async () => reject(new Error("Connection lost")));
-    await waitFor(() => expect(screen.getByText("Mark clean")).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Mark clean" })).toBeEnabled());
     expect(shown()).toHaveLength(1);
-    fireEvent.click(screen.getByText("Mark clean"));
+    clean("Mark clean");
     await waitFor(() => expect(shown()).toEqual([]));
   });
 
   it("disables Mark all clean for media without detections", () => {
     setup({ detections: [], hasMediaDetections: false });
-    expect(screen.getByText("Mark all clean")).toBeDisabled();
+    more();
+    expect(screen.getByRole("button", { name: "Mark all clean" })).toBeDisabled();
   });
 });
 afterEach(() => { clients.splice(0).forEach(client => client.clear()); vi.unstubAllGlobals(); });

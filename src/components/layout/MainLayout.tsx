@@ -12,7 +12,7 @@ export const MainLayout = () => {
           {liveFailureAnnouncement}
         </div>
         <SideNav></SideNav>
-        <div className="layout-content min-w-0 pt-20 md:pl-20 md:pt-0">
+        <div className="layout-content min-w-0 pt-20 md:pl-24 md:pt-0">
           <Outlet />
         </div>
       </main>

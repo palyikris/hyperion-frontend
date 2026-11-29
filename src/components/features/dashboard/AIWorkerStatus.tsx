@@ -49,7 +49,7 @@ const AIWorkerStatus = ({ data }: AIWorkerStatusProps) => {
       </div>
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1.5fr]">
         <ScrollReveal
-          className="min-w-0 relative flex flex-col justify-between overflow-hidden border border-hyperion-forest/40 bg-white/85 p-5 sm:p-7 shadow-[rgba(26,95,84,0.18)_0px_18px_50px]"
+          className="min-w-0 relative isolate flex flex-col justify-between overflow-hidden border border-hyperion-forest/40 bg-white/85 p-5 sm:p-7 shadow-[rgba(26,95,84,0.18)_0px_18px_50px]"
           style={{ borderRadius: "36px 62px 40px 70px / 50px 34px 64px 42px" }}
         >
           <Blob

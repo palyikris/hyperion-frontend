@@ -86,10 +86,12 @@ export class LabPage extends BasePage {
   }
 
   async resetDetections() {
+    await this.page.locator(".lab-actions").first().getByRole("button", { name: "More actions" }).click();
     await this.resetDetectionsBtn.click();
   }
 
   async deleteSelectedDetection() {
+    await this.page.locator(".lab-actions").first().getByRole("button", { name: "More actions" }).click();
     await this.deleteSelectedDetectionBtn.click();
   }
 
@@ -98,6 +100,7 @@ export class LabPage extends BasePage {
   }
 
   async resetMinimapLocation() {
+    await this.page.locator(".lab-actions").last().getByRole("button", { name: "More actions" }).click();
     await this.resetMinimapLocationBtn.click();
   }
 

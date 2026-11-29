@@ -1,17 +1,30 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import ReportDateRangeModal from "./ReportDateRangeModal";
 import { selectDate } from "../../testUtils/selectDate";
 
-function renderModal() {
+function renderModal(format: "excel" | "pdf" = "pdf") {
   const onClose = vi.fn();
   const onConfirm = vi.fn();
-  render(<ReportDateRangeModal format="pdf" isPending={false} onClose={onClose} onConfirm={onConfirm} />);
+  render(<ReportDateRangeModal format={format} isPending={false} onClose={onClose} onConfirm={onConfirm} />);
   return { onClose, onConfirm };
 }
 
+afterEach(() => vi.useRealTimers());
+
 describe("custom report calendars", () => {
+  it.each([
+    ["excel", "2026-02-28", "Export Manifest"],
+    ["pdf", "2026-03-23", "Export PDF"],
+  ] as const)("defaults %s to its calendar-day lookback through today", async (format, startDate, label) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 2, 30, 0, 15));
+    const { onConfirm } = renderModal(format);
+    await userEvent.click(screen.getByRole("button", { name: label }));
+    expect(onConfirm).toHaveBeenCalledWith({ startDate, endDate: "2026-03-30" });
+  });
+
   it("closes the calendar before the modal on Escape and restores focus", async () => {
     const { onClose } = renderModal();
     const trigger = screen.getByRole("button", { name: "Start date" });
@@ -35,8 +48,8 @@ describe("custom report calendars", () => {
     expect(screen.getByRole("button", { name: "Thursday, 29 February 2024" })).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     expect(screen.getByLabelText("Start date")).toHaveTextContent("29 Feb 2024");
+    await selectDate("End date", "2024-02-29");
     await userEvent.click(screen.getByRole("button", { name: "End date" }));
-    // An empty end date opens in the selected start month without preselecting it.
     expect(screen.getByRole("button", { name: "Thursday, 1 February 2024" })).not.toHaveFocus();
     expect(screen.getByRole("button", { name: "Thursday, 29 February 2024" })).toHaveFocus();
     await userEvent.keyboard("{ArrowRight}{Enter}");
@@ -67,10 +80,14 @@ describe("custom report calendars", () => {
     await userEvent.tab();
     expect(screen.getByRole("button", { name: "Today" })).toHaveFocus();
     await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Clear date" })).toHaveFocus();
+    await userEvent.tab();
     expect(screen.getByRole("button", { name: "End date" })).toHaveFocus();
     expect(screen.queryByRole("dialog", { name: "Calendar for Start date" })).not.toBeInTheDocument();
     await userEvent.tab();
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Export PDF" })).toHaveFocus();
     await userEvent.tab();
     expect(screen.getByRole("button", { name: "Close modal" })).toHaveFocus();
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Start date" })).toBeEnabled();

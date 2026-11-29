@@ -41,7 +41,7 @@ const GalleryCardTechnicalOverlay: React.FC<
               type="button"
               onClick={() => setShowInfo(false)}
               aria-label={t("common.close", "Close")}
-              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center hover:rotate-90 transition-transform"
+              className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <X size={20} />
             </button>

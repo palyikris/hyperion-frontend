@@ -144,7 +144,7 @@ const GalleryCard = ({
           isolation: "isolate",
         }}
         whileHover={
-          isProcessing || isDeleting
+          isProcessing || isDeleting || showInfo
             ? undefined
             : {
                 y: -6,

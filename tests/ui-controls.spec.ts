@@ -41,7 +41,7 @@ async function expectWithinViewport(page: Page, locator: Locator) {
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
 }
 
-test("lab slider filters with the keyboard and direct actions reset drafts and clean detections", async ({ page }, testInfo) => {
+test("lab slider and secondary action menu reset drafts and clean detections", async ({ page }, testInfo) => {
   await mockLab(page);
   const slider = page.getByRole("slider", { name: "Min confidence" });
   await slider.focus();
@@ -56,13 +56,16 @@ test("lab slider filters with the keyboard and direct actions reset drafts and c
   await expect(canvas).toBeVisible();
   const bounds = (await canvas.boundingBox())!;
   await canvas.click({ position: { x: bounds.width * 0.2, y: bounds.height * 0.2 } });
+  await page.locator(".lab-actions").first().getByRole("button", { name: "More actions" }).click();
   await page.locator("#delete-selected-detection-btn").click();
   await expect(page.getByText("1 / 1 detections")).toBeVisible();
+  await page.locator(".lab-actions").first().getByRole("button", { name: "More actions" }).click();
   await page.locator("#reset-detections-btn").click();
   await expect(page.getByText("2 / 2 detections")).toBeVisible();
   await expect(page.locator("#save-detections-btn")).toBeDisabled();
 
   const cleanup = page.waitForRequest((request) => request.method() === "DELETE" && request.url().endsWith("/api/lab/ui-image/detections"));
+  await page.locator(".lab-actions").first().getByRole("button", { name: "More actions" }).click();
   await page.getByRole("button", { name: "Mark all clean" }).click();
   await cleanup;
   await expect(page.getByText("0 / 0 detections")).toBeVisible();

@@ -11,13 +11,10 @@ import NavProfile from "./NavProfile";
 const SideNav = () => {
   const { t } = useTranslation();
   const { logout, isLoggingOut } = useAuth();
-  const clipPathId = React.useId();
   const pathData = useLocation().pathname;
   const [isOpen, setIsOpen] = React.useState(false);
   const navigationRef = React.useRef<HTMLElement>(null);
   const toggleRef = React.useRef<HTMLButtonElement>(null);
-
-  const [hoveredLink, setHoveredLink] = React.useState<string | null>(null);
 
   const handleToggle = () => {
     setIsOpen((prev) => !prev);
@@ -60,12 +57,6 @@ const SideNav = () => {
     };
   }, [isOpen]);
 
-  const wavyStyle = {
-    clipPath: `url(#${clipPathId})`,
-    WebkitClipPath: `url(#${clipPathId})`,
-    transition: "all 0.3s ease-in-out",
-  };
-
   return (
     <>
       <button
@@ -94,49 +85,48 @@ const SideNav = () => {
         />
       )}
 
+      {/* Visibility changes immediately so the opening drawer can receive focus. */}
       <aside
         ref={navigationRef}
-        className={`group/sidebar fixed left-0 top-0 h-dvh bg-hyperion-deep-sea wavy-edge z-2000 flex flex-col items-start py-6 shadow-2xl transition-all duration-300 ease-in-out overflow-x-hidden overflow-y-auto overscroll-contain
-          w-[min(18rem,calc(100%-2rem))] md:w-20 md:hover:w-72 md:focus-within:w-72
+        className={`sidenav group/sidebar fixed left-0 top-0 h-dvh z-2000 transition-[width,translate,transform] duration-300 ease-in-out
+          w-[min(18rem,calc(100%-2rem))] md:w-24 md:hover:w-72 md:focus-within:w-72
           ${isOpen ? "visible translate-x-0" : "invisible -translate-x-full md:visible md:translate-x-0"}`}
         id="main-navigation"
         aria-label={t("nav.openMenu")}
-        style={wavyStyle}
       >
-        <svg className="absolute h-0 w-0" aria-hidden="true" focusable="false">
-          <defs>
-            <clipPath id={clipPathId} clipPathUnits="objectBoundingBox">
-              <path d="M0,0 L0.82,0 C0.98,0.06 1.02,0.18 0.96,0.26 C0.9,0.34 1.04,0.44 0.98,0.52 C0.92,0.6 1.04,0.7 0.98,0.78 C0.92,0.86 1.02,0.96 0.88,1 L0,1 Z" />
-            </clipPath>
-          </defs>
-        </svg>
+        {/* The decorative edge stays fixed while the controls scroll independently. */}
+        <div className="sidenav-surface" aria-hidden="true">
+          <svg className="sidenav-wave" viewBox="0 0 40 100" preserveAspectRatio="none" focusable="false">
+            <path fill="currentColor" d="M0 0 H8 C44 6 44 18 24 26 C0 34 48 44 26 52 C4 60 48 70 26 78 C4 86 44 96 12 100 H0 Z" />
+          </svg>
+        </div>
 
-        <button type="button" onClick={handleClose} aria-label={t("nav.closeMenu")}
-          className="absolute right-8 top-3 flex min-h-11 min-w-11 items-center justify-center rounded-full text-hyperion-cream hover:bg-white/10 md:hidden">
-          <X size={20} />
-        </button>
-        {/* Logo Section */}
-        <NavLogo isOpen={isOpen} />
+        <div className="sidenav-scroll relative flex h-full min-h-0 w-full flex-col items-start overflow-x-hidden overflow-y-auto overscroll-contain py-6">
+          <button type="button" onClick={handleClose} aria-label={t("nav.closeMenu")}
+            className="absolute right-8 top-3 flex min-h-11 min-w-11 items-center justify-center rounded-full text-hyperion-cream hover:bg-white/10 md:hidden">
+            <X size={20} />
+          </button>
+          {/* Logo Section */}
+          <NavLogo isOpen={isOpen} />
 
-        {/* Main Navigation */}
-        <NavMenuLinks
-          isOpen={isOpen}
-          pathData={pathData}
-          hoveredLink={hoveredLink}
-          onHover={setHoveredLink}
-          onClose={handleClose}
-        />
-
-        {/* Bottom Actions */}
-        <div className="mt-auto flex shrink-0 flex-col gap-3 w-full pl-4 pr-12 pt-6 md:pr-4 md:group-hover/sidebar:pr-12 md:group-focus-within/sidebar:pr-12">
-          <NavLogoutButton
+          {/* Main Navigation */}
+          <NavMenuLinks
             isOpen={isOpen}
-            onLogout={() => logout()}
-            disabled={isLoggingOut}
+            pathData={pathData}
+            onClose={handleClose}
           />
 
-          {/* Profile Section */}
-          <NavProfile isOpen={isOpen} onClose={handleClose} />
+          {/* Bottom Actions */}
+          <div className="sidenav-inset mt-auto flex shrink-0 flex-col gap-3 w-full pl-6 pt-6">
+            <NavLogoutButton
+              isOpen={isOpen}
+              onLogout={() => logout()}
+              disabled={isLoggingOut}
+            />
+
+            {/* Profile Section */}
+            <NavProfile isOpen={isOpen} onClose={handleClose} />
+          </div>
         </div>
       </aside>
     </>

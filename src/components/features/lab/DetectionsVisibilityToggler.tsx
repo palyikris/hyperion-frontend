@@ -69,9 +69,10 @@ const DetectionsVisibilityToggler = ({
                 type="button"
                 onClick={() => onToggleDetection(key)}
                 aria-pressed={isVisible}
-                className={`detection-visibility-toggler min-w-0 min-h-11 flex-1 [overflow-wrap:anywhere] inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
+                data-selected={isSelected || undefined}
+                className={`detection-visibility-toggler min-w-0 min-h-11 flex-1 [overflow-wrap:anywhere] inline-flex items-center gap-2 rounded-xl border-2 px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hyperion-deep-sea ${
                   isSelected
-                    ? "border-hyperion-burnt-orange bg-hyperion-burnt-orange/20 text-hyperion-deep-sea ring-2 ring-hyperion-burnt-orange/50"
+                    ? "border-hyperion-burnt-orange bg-hyperion-burnt-orange/10 text-hyperion-deep-sea"
                     : isVisible
                       ? "border-hyperion-deep-sea/35 bg-hyperion-deep-sea/10 text-hyperion-deep-sea"
                       : "border-hyperion-fog-grey bg-white text-hyperion-deep-sea/60"
@@ -89,9 +90,9 @@ const DetectionsVisibilityToggler = ({
                 }
               >
                 {isVisible ? (
-                  <Eye className="h-3.5 w-3.5" />
+                  <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 ) : (
-                  <EyeOff className="h-3.5 w-3.5" />
+                  <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 )}
                 <span>
                   {det.label} - {Math.round(det.confidence * 100)}%
