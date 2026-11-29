@@ -70,6 +70,23 @@
   background: #F8F9F4;
 }
 
+.grid-popup .leaflet-popup-content-wrapper {
+  background: #fff;
+  border: 1px solid var(--color-hyperion-fog-grey);
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.grid-popup .leaflet-popup-tip {
+  background: #fff;
+}
+
+.grid-popup .leaflet-popup-content {
+  border-radius: 0;
+}
+
 .leaflet-popup-content{
   margin: 0;
   border-radius: 1.5rem;
@@ -332,9 +349,10 @@ body, html {
   --sidenav-wave-width: clamp(1.5rem, 30%, 3rem);
 }
 
-/* Follow the rail's animated width; switching padding on hover squeezes links. */
+/* Anchor the icons at the collapsed rail's optical center as its surface widens. */
 .sidenav-inset {
-  padding-right: clamp(1.5rem, 16.6667%, 3rem);
+  padding-left: 1.05rem;
+  padding-right: calc(clamp(1.5rem, 16.6667%, 3rem) + var(--sidenav-wave-width) / 4);
 }
 
 .sidenav-surface {

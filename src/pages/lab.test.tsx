@@ -14,9 +14,9 @@ vi.mock("../services/toastService", () => ({ toastService: { success: vi.fn(), e
 vi.mock("../components/shared/decoration", () => ({ PageAtmosphere: () => null }));
 vi.mock("../components/shared/Title", () => ({ Title: ({ text }: { text: string }) => <h1>{text}</h1> }));
 vi.mock("../components/shared/LoadingScreen", () => ({ default: () => <div>Loading media</div> }));
-vi.mock("../components/shared/Button", () => ({ Button: ({ text, onClick, disabled, type }: {
-  text: string; onClick?: () => void; disabled?: boolean; type?: "submit" | "button";
-}) => <button type={type ?? "button"} onClick={onClick} disabled={disabled}>{text}</button> }));
+vi.mock("../components/shared/Button", () => ({ Button: ({ text, onClick, disabled, type, "aria-label": ariaLabel }: {
+  text: string; onClick?: () => void; disabled?: boolean; type?: "submit" | "button"; "aria-label"?: string;
+}) => <button type={type ?? "button"} onClick={onClick} disabled={disabled} aria-label={ariaLabel}>{text}</button> }));
 vi.mock("../components/features/lab/MiniMap", () => ({ default: ({ disabled }: { disabled: boolean }) => <button disabled={disabled}>Map marker</button> }));
 vi.mock("../components/features/lab/DetectionsDisplay", () => ({
   default: function DetectionsMock({ mediaId }: { mediaId: string }) {
@@ -199,6 +199,7 @@ describe("Lab current location", () => {
       getCurrentPosition.mock.calls[0][0]({ coords: { latitude: 47.4979, longitude: 19.0402 } } as GeolocationPosition);
     });
     await waitFor(() => expect(screen.getByRole("button", { name: "Save metadata" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(screen.getByLabelText("Latitude")).toHaveValue(null);
     expect(screen.getByLabelText("Longitude")).toHaveValue(null);
@@ -222,6 +223,7 @@ describe("Lab current location", () => {
     setup(true, missingLocation);
     const button = screen.getByRole("button", { name: "Use my location" });
     fireEvent.click(button);
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(button).toBeEnabled();
     fireEvent.click(button);

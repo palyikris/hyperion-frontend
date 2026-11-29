@@ -111,4 +111,43 @@ describe("map grid execution", () => {
     expect(result.current).toEqual([]);
     expect(workers).toHaveLength(0);
   });
+
+  it("keeps completed cells visible during viewport updates and accepts an empty result", () => {
+    const input = options();
+    const { result, rerender } = renderHook(props => useMapGrid(props), { initialProps: input });
+    const completedCells = [cell];
+    act(() => { workers[0].onmessage?.({ data: completedCells } as MessageEvent<GridCell[]>); });
+
+    rerender({ ...input, bounds: { ...bounds, east: 19.5 } });
+    expect(result.current).toBe(completedCells);
+    const outdatedWorker = workers[1];
+
+    rerender({ ...input, zoom: 14, bounds: { ...bounds, east: 19.4 } });
+    expect(outdatedWorker.terminate).toHaveBeenCalled();
+    act(() => { outdatedWorker.onmessage?.(new MessageEvent<GridCell[]>("message", { data: [] })); });
+    expect(result.current).toBe(completedCells);
+
+    const refreshedCells = [{ ...cell, id: "refreshed", count: 50 }];
+    act(() => { workers[2].onmessage?.({ data: refreshedCells } as MessageEvent<GridCell[]>); });
+    expect(result.current).toBe(refreshedCells);
+
+    rerender({ ...input, bounds: { ...bounds, west: 19.9 } });
+    expect(result.current).toBe(refreshedCells);
+    act(() => { workers[3].onmessage?.(new MessageEvent<GridCell[]>("message", { data: [] })); });
+    expect(result.current).toEqual([]);
+    expect(computeGridCells).not.toHaveBeenCalled();
+  });
+
+  it("clears completed cells when the dataset changes instead of showing stale filtered hits", () => {
+    const input = options();
+    const { result, rerender } = renderHook(props => useMapGrid(props), { initialProps: input });
+    act(() => { workers[0].onmessage?.({ data: [cell] } as MessageEvent<GridCell[]>); });
+    expect(result.current).toEqual([cell]);
+
+    rerender({ ...input, items: [...input.items] });
+    expect(result.current).toEqual([]);
+    const filteredCells = [{ ...cell, id: "filtered" }];
+    act(() => { workers[1].onmessage?.({ data: filteredCells } as MessageEvent<GridCell[]>); });
+    expect(result.current).toBe(filteredCells);
+  });
 });

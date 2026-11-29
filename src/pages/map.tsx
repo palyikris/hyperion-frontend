@@ -70,7 +70,7 @@ export const MapPage: React.FC = () => {
   );
 
   return (
-    <div className="map-page fixed inset-0 md:left-24 overflow-hidden">
+    <div className="map-page fixed inset-0 overflow-hidden">
       <MapFloatingControls
         showFilters={showFilters}
         onShowFilters={() => setShowFilters(true)}

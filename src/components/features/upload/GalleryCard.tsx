@@ -98,6 +98,15 @@ const GalleryCard = ({
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
   const { t } = useTranslation();
+  const hasTechnicalMetadata = [
+    technical_metadata?.make,
+    technical_metadata?.model,
+    technical_metadata?.software,
+    technical_metadata?.date_taken,
+    technical_metadata?.gps?.address,
+  ].some(value => typeof value === "string" && value.trim().length > 0)
+    || [technical_metadata?.gps?.lat, technical_metadata?.gps?.lng]
+      .some(value => typeof value === "number" && Number.isFinite(value));
 
   const initialRadius = "36px 76px 42px 86px / 68px 38px 78px 46px";
 
@@ -155,7 +164,7 @@ const GalleryCard = ({
         }
         delay={index * 0.02}
       >
-        {status === "READY" && initialShowInfo && technical_metadata && !isDeleting && (
+        {status === "READY" && initialShowInfo && hasTechnicalMetadata && !isDeleting && (
           <Button
             text=""
             theme="surface"
@@ -183,7 +192,7 @@ const GalleryCard = ({
         />
 
         <GalleryCardTechnicalOverlay
-          showInfo={showInfo}
+          showInfo={showInfo && hasTechnicalMetadata}
           setShowInfo={setShowInfo}
           technical_metadata={technical_metadata}
           address={address}

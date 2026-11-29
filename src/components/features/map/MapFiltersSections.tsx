@@ -5,6 +5,7 @@ import { Filter, Navigation, Maximize, X, RefreshCcw } from "lucide-react";
 
 import { Title } from "../../shared/Title";
 import { Button } from "../../shared/Button";
+import { Slider } from "../../shared/Slider";
 
 type ViewMode = "markers" | "heatmap" | "grid";
 
@@ -122,14 +123,12 @@ export const DetectionQualitySection: React.FC<DetectionQualitySectionProps> = (
       <label htmlFor="confidence-filter-input" className="text-xs font-bold text-hyperion-slate-grey">
         {t("map.filters.detection_quality", "Detection Quality")}
       </label>
-      <input
-        type="range"
-        className="w-full h-6 cursor-pointer accent-hyperion-deep-sea"
-        min="0"
-        max="100"
+      <Slider
+        min={0}
+        max={100}
         value={minConfidenceValue}
         aria-valuetext={`${minConfidenceValue}%`}
-        onChange={(event) => onChange(Number(event.target.value))}
+        onValueChange={onChange}
         id="confidence-filter-input"
       />
       <div className="flex justify-between text-[10px] font-bold text-hyperion-deep-sea px-1">

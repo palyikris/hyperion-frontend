@@ -13,7 +13,8 @@ vi.mock("react-leaflet", () => ({
     <div>{children}</div>
   ),
   Polyline: () => null,
-  useMap: () => ({}),
+  useMap: () => ({ getZoom: () => 13 }),
+  useMapEvents: () => ({}),
 }));
 
 vi.mock("react-leaflet-cluster", () => ({
@@ -45,7 +46,7 @@ describe("MapLayerRenderer", () => {
     expect(screen.getByTestId("mock-heatmap")).toBeInTheDocument();
   });
 
-  it("labels the displayed grid percentage as relative to the densest visible cell", () => {
+  it("shows relative grid density without the explanatory paragraph", () => {
     const mockGridCells: GridCell[] = [
       {
         id: "1",
@@ -72,8 +73,8 @@ describe("MapLayerRenderer", () => {
     expect(screen.getByText("80.0%")).toBeInTheDocument();
     expect(screen.getByText("50.0%")).toBeInTheDocument();
     expect(screen.getByText("Relative trash density")).toBeInTheDocument();
-    expect(screen.getByText("100% marks the visible cell with the most trash-positive hits."))
-      .toBeInTheDocument();
+    expect(screen.queryByText("100% marks the visible cell with the most trash-positive hits."))
+      .not.toBeInTheDocument();
   });
 
   it("uses relative density to color sparse and dense positive-only cells differently", () => {

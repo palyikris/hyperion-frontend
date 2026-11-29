@@ -54,14 +54,14 @@ const CardMetadata = ({
         </div>
 
         <div
-          className={`flex items-center gap-2 text-xs font-medium ${
+          className={`flex min-w-0 items-start gap-2 text-xs font-medium ${
             status === "PROCESSING"
               ? "text-hyperion-slate-grey/60"
               : "text-hyperion-forest"
           }`}
         >
-          <FileText className="w-4 h-4" />
-          {metadataInfo}
+          <FileText className="h-4 w-4 shrink-0" />
+          <span className="min-w-0 wrap-break-word leading-relaxed">{metadataInfo}</span>
         </div>
         {worker_name && (
           <div className="flex items-center gap-2 text-xs font-medium text-hyperion-slate-grey/60">

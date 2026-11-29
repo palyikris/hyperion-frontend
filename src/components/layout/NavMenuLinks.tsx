@@ -45,7 +45,7 @@ const NavMenuLinks: React.FC<NavMenuLinksProps> = ({
               }, 500);
             }
           }}
-          className={`relative flex items-center gap-4 p-3 rounded-xl transition-colors duration-200 w-full group/item
+          className={`relative flex h-12 shrink-0 items-center gap-2 overflow-hidden p-3 rounded-xl transition-colors duration-200 w-full group/item
           ${
             link.isActive
               ? "bg-hyperion-forest text-hyperion-sage-mint"
@@ -54,7 +54,7 @@ const NavMenuLinks: React.FC<NavMenuLinksProps> = ({
         >
           <link.icon className="min-w-[24px] w-6 h-6 shrink-0" />
           <span
-            className={`transition-opacity duration-300 font-medium whitespace-nowrap ${
+            className={`min-w-0 whitespace-nowrap transition-opacity duration-300 font-medium ${
               isOpen
                 ? "opacity-100"
                 : "opacity-0 group-hover/sidebar:opacity-100 group-focus-within/sidebar:opacity-100"

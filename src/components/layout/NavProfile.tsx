@@ -15,7 +15,7 @@ const NavProfile: React.FC<NavProfileProps> = ({ isOpen, onClose }) => {
 
   return (
     <div className="flex items-center gap-4 p-1 w-full border-t border-white/5 pt-4">
-      <div className="min-w-[40px] h-10 rounded-full overflow-hidden border-2 border-hyperion-burnt-orange shadow-lg shrink-0">
+      <div className="h-10 w-10 rounded-full overflow-hidden border-2 border-hyperion-burnt-orange shadow-lg shrink-0">
         <img
           alt={t("nav.userProfileAlt")}
           className="w-full h-full object-cover"

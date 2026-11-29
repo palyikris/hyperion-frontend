@@ -17,6 +17,8 @@ const GalleryCardTechnicalOverlay: React.FC<
   GalleryCardTechnicalOverlayProps
 > = ({ showInfo, setShowInfo, technical_metadata, address, borderRadius }) => {
   const { t } = useTranslation();
+  const device = [technical_metadata?.make, technical_metadata?.model]
+    .map(value => value?.trim()).filter(Boolean).join(" ");
 
   return (
     <AnimatePresence>
@@ -51,17 +53,13 @@ const GalleryCardTechnicalOverlay: React.FC<
             <GalleryCardInfoRow
               icon={<Camera size={16} />}
               label={t("upload.card.technical.device", "Device")}
-              value={
-                technical_metadata.make
-                  ? `${technical_metadata.make} ${technical_metadata.model}`
-                  : t("upload.card.technical.unknown", "Unknown")
-              }
+              value={device || t("upload.card.technical.unknown", "Unknown")}
             />
             <GalleryCardInfoRow
               icon={<Cpu size={16} />}
               label={t("upload.card.technical.software", "Software")}
               value={
-                (technical_metadata.software as string) ||
+                technical_metadata.software?.trim() ||
                 t("upload.card.technical.unknown", "Unknown")
               }
             />
@@ -69,7 +67,7 @@ const GalleryCardTechnicalOverlay: React.FC<
               icon={<Calendar size={16} />}
               label={t("upload.card.technical.dateTaken", "Date Taken")}
               value={
-                (technical_metadata.date_taken as string) ||
+                technical_metadata.date_taken?.trim() ||
                 t("upload.card.technical.unknown", "Unknown")
               }
             />
@@ -96,7 +94,7 @@ const GalleryCardTechnicalOverlay: React.FC<
                     {technical_metadata.gps.lng}
                   </div>
                   <div className="col-span-2 mt-1 italic text-hyperion-cool-aqua/90 text-xs leading-snug">
-                    {address ||
+                    {address || technical_metadata.gps.address?.trim() ||
                       t(
                         "upload.card.technical.addressPending",
                         "Address retrieval in progress...",

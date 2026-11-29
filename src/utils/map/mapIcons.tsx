@@ -19,12 +19,16 @@ export const createClusterCustomIcon = (cluster: Cluster) => {
   });
 };
 
-export const createMapIcon = (_status: string, hasTrash: boolean) => {
+export const createMapIcon = (
+  _status: string,
+  hasTrash: boolean,
+  pulsate = true,
+) => {
   const color = hasTrash ? "#D97B5A" : "#8FCACA";
   const html = renderToStaticMarkup(
-    <div className="relative flex items-center justify-center">
+    <div className="relative flex h-8 w-8 items-center justify-center">
       <div
-        className="absolute w-8 h-8 rounded-full animate-ping opacity-20"
+        className={`absolute w-8 h-8 rounded-full opacity-20${pulsate ? " animate-ping" : ""}`}
         style={{ backgroundColor: color }}
       />
       <div

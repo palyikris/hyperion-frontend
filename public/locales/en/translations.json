@@ -73,7 +73,6 @@
       "cell": "Cell",
       "total_hits": "Total hits",
       "trash_density": "Relative trash density",
-      "density_reference": "100% marks the visible cell with the most trash-positive hits.",
       "avg_confidence": "Average AI confidence",
       "dominant_label": "Dominant label",
       "no_label": "N/A"

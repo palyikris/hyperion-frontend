@@ -26,6 +26,8 @@ vi.mock("../components/shared/Title", () => ({ Title: ({ text }: { text: string 
 let client: QueryClient;
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 5, 15, 12));
   for (const request of Object.values(service)) {
     request.mockResolvedValue({ blob: new Blob(["report"]), filename: "report.xlsx" });
   }
@@ -41,6 +43,7 @@ afterEach(() => {
   client.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 async function setDates(start: string, end: string) {
@@ -49,16 +52,23 @@ async function setDates(start: string, end: string) {
 }
 
 describe.each([
-  { label: "Export Manifest", method: service.exportCleanupManifest },
-  { label: "Export PDF", method: service.exportCleanupManifestPdf },
-])("$label date selection", ({ label, method }) => {
-  it("requires both dates and exports the selected range, including a single day", async () => {
+  { label: "Export Manifest", method: service.exportCleanupManifest, defaultStart: "16 May 2026" },
+  { label: "Export PDF", method: service.exportCleanupManifestPdf, defaultStart: "8 Jun 2026" },
+])("$label date selection", ({ label, method, defaultStart }) => {
+  it("prefills defaults, requires both dates, and exports a selected single day", async () => {
     await userEvent.click(screen.getByRole("button", { name: label }));
     const dialog = screen.getByRole("dialog", { name: "Choose report dates" });
     const confirm = within(dialog).getByRole("button", { name: label });
     expect(screen.getByLabelText("Start date")).toHaveFocus();
-    expect(confirm).toBeDisabled();
+    expect(confirm).toBeEnabled();
+    expect(screen.getByLabelText("Start date")).toHaveTextContent(defaultStart);
+    expect(screen.getByLabelText("End date")).toHaveTextContent("15 Jun 2026");
     expect(method).not.toHaveBeenCalled();
+    for (const dateLabel of ["Start date", "End date"]) {
+      await userEvent.click(screen.getByRole("button", { name: dateLabel }));
+      await userEvent.click(screen.getByRole("button", { name: "Clear date" }));
+      expect(confirm).toBeDisabled();
+    }
     await selectDate("Start date", "2026-06-01");
     expect(confirm).toBeDisabled();
     await setDates("2026-06-02", "2026-06-01");
@@ -74,7 +84,7 @@ describe.each([
     expect(URL.revokeObjectURL).toHaveBeenCalledOnce();
   });
 
-  it("cancels without exporting and asks for dates again on the next click", async () => {
+  it("cancels without exporting and restores default dates on the next click", async () => {
     const trigger = screen.getByRole("button", { name: label });
     await userEvent.click(trigger);
     await setDates("2026-01-01", "2026-12-31");
@@ -82,8 +92,8 @@ describe.each([
     expect(method).not.toHaveBeenCalled();
     expect(trigger).toHaveFocus();
     await userEvent.click(trigger);
-    expect(screen.getByLabelText("Start date")).toHaveTextContent("Select a date");
-    expect(screen.getByLabelText("End date")).toHaveTextContent("Select a date");
+    expect(screen.getByLabelText("Start date")).toHaveTextContent(defaultStart);
+    expect(screen.getByLabelText("End date")).toHaveTextContent("15 Jun 2026");
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

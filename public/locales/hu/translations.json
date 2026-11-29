@@ -73,7 +73,6 @@
       "cell": "Cella",
       "total_hits": "Találatok száma",
       "trash_density": "Relatív hulladéksűrűség",
-      "density_reference": "A 100% a látható cellák közül a legtöbb hulladékpozitív találatot tartalmazó cellát jelöli.",
       "avg_confidence": "Átlagos AI bizalom",
       "dominant_label": "Domináns címke",
       "no_label": "N/A"

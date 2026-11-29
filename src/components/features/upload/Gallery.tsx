@@ -2,6 +2,7 @@ import GalleryCard from "./GalleryCard";
 import type { CardStatus, GalleryItem } from "../../../types/upload";
 import type { VideoDetectionResponse } from "../../../types/lab";
 import Divider from "../../shared/Divider";
+import { formatVideoTimestamp } from "../../../utils/formatVideoTimestamp";
 
 type GalleryProps = {
   items: GalleryItem[];
@@ -71,7 +72,7 @@ const Gallery = ({
           const title = `${item.filename || media?.initial_metadata?.filename || "Untitled"} - ${item.label}`;
           const metadataInfo = `Confidence: ${(item.confidence * 100).toFixed(
             2,
-          )}%, Timestamp: ${item.timestamp_in_video}s`;
+          )}%, Timestamp:\u00a0${formatVideoTimestamp(item.timestamp_in_video)}`;
           return (
             <GalleryCard
               key={item.id}

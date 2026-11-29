@@ -77,5 +77,7 @@ export const useMapGrid = ({
   }, [shouldUseWorker, request]);
 
   if (!shouldUseWorker) return syncCells;
-  return workerResult?.request === request ? workerResult.cells : EMPTY_CELLS;
+  // Keep the completed layer mounted while a new viewport is being calculated.
+  // A changed dataset must still clear immediately so filtered-out hits disappear.
+  return workerResult?.request.items === items ? workerResult.cells : EMPTY_CELLS;
 };
